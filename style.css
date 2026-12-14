@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Kaushan+Script&family=Montserrat:ital,wght@1,800;1,900&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 /* ============================================================================
    DIMA DEALS — storefront design system
@@ -406,88 +406,8 @@ button:disabled {
   border: 1px solid var(--border);
 }
 
-.logo-word {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
-
-.logo-word span {
-  margin-inline-start: 3px;
-  color: var(--brand);
-}
-
 .logo:hover .logo-mark {
   border-color: var(--border-strong);
-}
-
-/* ── DIMA DEALS wordmark ─────────────────────────────────────────────────────
-   One shared class used by the header logo, the footer logo and (via the same
-   rules copied into admin.html) the admin sidebar/login. DIMA is a heavy
-   italic geometric sans with a hard black outline/shadow; DEALS is a brush
-   script with the pink→gold gradient and a small gold star. */
-.dd-wordmark {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 0.82;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  direction: ltr;
-  transform: rotate(-3deg);
-  transform-origin: left center;
-  font-size: 15px;
-}
-
-.dd-wordmark-dima {
-  font-family: 'Montserrat', 'Archivo Black', 'Space Grotesk', sans-serif;
-  font-style: italic;
-  font-weight: 900;
-  font-size: 0.98em;
-  color: #ffffff;
-  -webkit-text-stroke: 1.6px #000000;
-  paint-order: stroke fill;
-  text-shadow: 2px 2px 0 #000000, 3.5px 3.5px 0 rgba(0, 0, 0, 0.85);
-}
-
-.dd-wordmark-deals {
-  position: relative;
-  z-index: 1;
-  margin-top: -0.2em;
-  margin-inline-start: 0.14em;
-  font-family: 'Kaushan Script', 'Permanent Marker', 'Segoe Script', cursive;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 1.12em;
-  color: #ff89a4;
-  background: linear-gradient(90deg, #ff66c4 0%, #ff89a4 30%, #ffac86 62%, #ffd95a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 1.4px #000000;
-  paint-order: stroke fill;
-  filter: drop-shadow(2px 2px 0 #000000) drop-shadow(0.5px 0.5px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.35));
-}
-
-.dd-wordmark-deals::after {
-  content: '★';
-  position: absolute;
-  top: -0.12em;
-  inset-inline-end: -0.82em;
-  font-size: 0.42em;
-  color: #ffd700;
-  -webkit-text-stroke: 1.4px #000000;
-  paint-order: stroke fill;
-  text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.9);
-  transform: rotate(10deg);
-}
-
-.footer-logo .dd-wordmark {
-  font-size: 13px;
 }
 
 .nav-menu {
@@ -1743,18 +1663,6 @@ button:disabled {
   height: 30px;
   border-radius: 50%;
   background: #f7f7f4;
-}
-
-.footer-brand .footer-logo span {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.footer-brand .footer-logo span em {
-  color: var(--brand);
-  font-style: normal;
 }
 
 .footer-brand p {
@@ -4024,10 +3932,6 @@ button:disabled {
     height: 34px;
   }
 
-  .logo-word {
-    font-size: 16px;
-  }
-
   .nav-right {
     gap: 6px;
   }
@@ -4417,9 +4321,7 @@ html[lang='ar'] h2,
 html[lang='ar'] h3,
 html[lang='ar'] h4,
 html[lang='ar'] h5,
-html[lang='ar'] h6,
-html[lang='ar'] .logo-word,
-html[lang='ar'] .footer-brand .footer-logo span {
+html[lang='ar'] h6 {
   font-family: 'Cairo', 'Tajawal', 'Segoe UI', sans-serif;
   letter-spacing: 0;
 }
@@ -4539,22 +4441,6 @@ html[lang='ar'] .footer-brand .footer-logo span {
 }
 
 @media (max-width: 380px) {
-  .logo-word span {
-    display: none;
-  }
-
-  .logo-word {
-    font-size: 15px;
-  }
-
-  .dd-wordmark-deals {
-    display: none;
-  }
-
-  .dd-wordmark {
-    font-size: 14px;
-  }
-
   .nav-right {
     gap: 4px;
   }

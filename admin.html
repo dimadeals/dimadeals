@@ -22,7 +22,7 @@
 <meta name="robots" content="noindex"/>
 <link rel="icon" type="image/png" href="images/brand.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Kaushan+Script&family=Montserrat:ital,wght@1,800;1,900&display=swap"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap"/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root {
@@ -104,7 +104,6 @@ html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var
   display:flex;align-items:center;gap:10px;
 }
 .sidebar-brand img{height:30px;width:auto}
-.sidebar-brand span{font-size:14px;font-weight:700;color:var(--text)}
 .sidebar-brand a{text-decoration:none;display:flex;align-items:center;gap:10px}
 .s-nav{flex:1;padding:14px 10px;list-style:none}
 .s-nav li a{
@@ -416,35 +415,6 @@ tbody td{padding:12px 14px;vertical-align:middle}
   .charts-row{grid-template-columns:1fr}
 }
 
-/* ─── DIMA DEALS WORDMARK (shared with style.css) ─── */
-.dd-wordmark{
-  position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;
-  line-height:.82;letter-spacing:.01em;white-space:nowrap;direction:ltr;
-  transform:rotate(-3deg);transform-origin:left center;font-size:15px;
-}
-.dd-wordmark-dima{
-  font-family:'Montserrat','Archivo Black','Segoe UI',sans-serif;font-style:italic;font-weight:900;
-  font-size:.98em;color:#fff;-webkit-text-stroke:1.6px #000;paint-order:stroke fill;
-  text-shadow:2px 2px 0 #000,3.5px 3.5px 0 rgba(0,0,0,.85);
-}
-.dd-wordmark-deals{
-  position:relative;z-index:1;margin-top:-.2em;margin-inline-start:.14em;
-  font-family:'Kaushan Script','Permanent Marker','Segoe Script',cursive;font-weight:400;font-size:1.12em;
-  color:#ff89a4;background:linear-gradient(90deg,#ff66c4 0%,#ff89a4 30%,#ffac86 62%,#ffd95a 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  -webkit-text-stroke:1.4px #000;paint-order:stroke fill;
-  filter:drop-shadow(2px 2px 0 #000) drop-shadow(.5px .5px 0 rgba(0,0,0,.7)) drop-shadow(0 0 .6px rgba(255,255,255,.35));
-}
-.dd-wordmark-deals::after{
-  content:'★';position:absolute;top:-.12em;inset-inline-end:-.82em;font-size:.42em;color:#ffd700;
-  -webkit-text-stroke:1.4px #000;paint-order:stroke fill;text-shadow:1.5px 1.5px 0 rgba(0,0,0,.9);transform:rotate(10deg);
-}
-.login-logo-mark{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}
-.login-logo-mark .logo-mark{height:44px;width:44px;border-radius:50%;object-fit:cover;background:#f7f7f4}
-.login-logo-mark .dd-wordmark{font-size:17px}
-.sidebar-brand .dd-wordmark{font-size:13px}
-.sidebar-brand img{height:30px;width:30px;border-radius:50%;object-fit:cover;background:#f7f7f4}
-
 /* ── Arabic / RTL support ────────────────── */
 html[lang='ar'] body,
 html[lang='ar'] button,
@@ -476,10 +446,7 @@ html[lang='ar'] textarea{
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <div class="login-logo-mark">
-        <img src="images/brand.png" alt="" class="logo-mark" onerror="this.style.display='none'"/>
-        <span class="dd-wordmark" aria-hidden="true"><span class="dd-wordmark-dima">DIMA</span><span class="dd-wordmark-deals">DEALS</span></span>
-      </div>
+      <img src="images/brand.png" alt="DIMA Deals" onerror="this.style.display='none'"/>
       <h1>Admin Dashboard</h1>
       <span>DIMA Deals Control Panel</span>
     </div>
@@ -512,7 +479,6 @@ html[lang='ar'] textarea{
     <div class="sidebar-brand">
       <a href="/" target="_blank" aria-label="DIMA Deals">
         <img src="images/brand.png" alt="DIMA" onerror="this.style.display='none'"/>
-        <span class="dd-wordmark" aria-hidden="true"><span class="dd-wordmark-dima">DIMA</span><span class="dd-wordmark-deals">DEALS</span></span>
       </a>
     </div>
     <ul class="s-nav">
