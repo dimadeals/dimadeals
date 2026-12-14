@@ -1,4 +1,4 @@
-import { getAllProducts } from './api.js';
+import { getAllProducts, getHomepageConfig } from './api.js';
 
 // ============ CATEGORY-TO-MAIN MAPPING ============
 
@@ -93,6 +93,55 @@ export function getAllRecommendedProducts() {
 
   const featured = allProducts.filter(p => p.recommended);
   return _seededShuffle(featured.length > 0 ? featured : allProducts).slice(0, 8);
+}
+
+// ── Homepage manager resolution ─────────────────────────────────────────────
+// Admin-managed lists take precedence; without a config (or for invalid lists)
+// the legacy flag + daily-shuffle behaviour is preserved exactly.
+
+const HERO_IDS_FALLBACK = [50, 60, 52];
+
+function resolveIdList(ids) {
+  if (!Array.isArray(ids)) return [];
+  const byId = new Map(getAllProducts().map((p) => [String(p.id), p]));
+  const out = [];
+  for (const raw of ids) {
+    const product = byId.get(String(raw));
+    if (product && !out.some((p) => String(p.id) === String(product.id))) out.push(product);
+  }
+  return out;
+}
+
+export function getHomepagePopular(config = getHomepageConfig()) {
+  if (config && Array.isArray(config.popular) && config.popular.length > 0) {
+    const resolved = resolveIdList(config.popular);
+    if (resolved.length > 0) return resolved.slice(0, 8);
+  }
+  return getAllPopularProducts();
+}
+
+export function getHomepageFeatured(config = getHomepageConfig()) {
+  if (config && Array.isArray(config.featured) && config.featured.length > 0) {
+    const resolved = resolveIdList(config.featured);
+    if (resolved.length > 0) return resolved.slice(0, 8);
+  }
+  return getAllRecommendedProducts();
+}
+
+export function getHomepageHero(config = getHomepageConfig()) {
+  let resolved = config && Array.isArray(config.hero) ? resolveIdList(config.hero) : [];
+  if (resolved.length < 3) {
+    const used = new Set(resolved.map((p) => String(p.id)));
+    const pool = resolveIdList(HERO_IDS_FALLBACK)
+      .concat(getAllPopularProducts())
+      .filter((p) => !used.has(String(p.id)));
+    for (const product of pool) {
+      if (resolved.length >= 3) break;
+      used.add(String(product.id));
+      resolved.push(product);
+    }
+  }
+  return resolved.slice(0, 3);
 }
 
 // Get related products (same category or similar price range)

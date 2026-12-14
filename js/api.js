@@ -5,6 +5,7 @@ import { showToast } from './utils.js';
 const t = (message, vars) => (window.DimaI18n ? window.DimaI18n.t(message, vars) : message);
 
 export let PRODUCTS_DATABASE = {}; // populated from /api/products
+export let HOMEPAGE_CONFIG = null; // admin-managed homepage layout (or null = legacy flags)
 
 // Cached flattened product list — invalidated whenever the database changes
 let _allProductsCache = null;
@@ -50,6 +51,7 @@ function normalizeProduct(raw) {
     rating: Number.isFinite(rating) ? Math.min(5, Math.max(0, rating)) : 0,
     description: String(raw.description ?? ''),
     category: String(raw.category ?? '').toLowerCase(),
+    slug: typeof raw.slug === 'string' ? raw.slug.toLowerCase() : undefined,
     images: normalizeImages(raw.images),
     mainCategories: Array.isArray(raw.mainCategories) ? raw.mainCategories : [],
     popular: Boolean(raw.popular),
@@ -88,19 +90,26 @@ export async function loadProductsFromAPI() {
       console.error('Products API error:', data);
       showToast(t('Failed to load products. Please refresh the page.'), 'error');
       PRODUCTS_DATABASE = {};
+      HOMEPAGE_CONFIG = null;
       _allProductsCache = null;
       return false;
     }
 
+    HOMEPAGE_CONFIG = data.homepage && typeof data.homepage === 'object' ? data.homepage : null;
     rebuildDatabase(data.products);
     return true;
   } catch (error) {
     console.error('API failed:', error);
     showToast(t('Failed to load products. Please check your connection and refresh.'), 'error');
     PRODUCTS_DATABASE = {};
+    HOMEPAGE_CONFIG = null;
     _allProductsCache = null;
     return false;
   }
+}
+
+export function getHomepageConfig() {
+  return HOMEPAGE_CONFIG;
 }
 
 export function getAllProducts() {
@@ -113,4 +122,29 @@ export function getAllProducts() {
 export function getProductById(id) {
   const target = String(id);
   return getAllProducts().find((product) => String(product.id) === target) || null;
+}
+
+export function getProductBySlug(slug) {
+  const target = String(slug || '').toLowerCase();
+  return getAllProducts().find((product) => String(product.slug || '').toLowerCase() === target) || null;
+}
+
+// Canonical clean-URL path for a product. Falls back to the numeric id when a
+// slug has not been generated yet (e.g. very old records before backfill).
+export function productPath(product) {
+  const slug = product && typeof product.slug === 'string' && product.slug.trim()
+    ? product.slug
+    : String(product?.id ?? '');
+  return `/product/${encodeURIComponent(slug)}`;
+}
+
+// Nested clean URLs (/product/<slug>) would break relative asset paths such as
+// "images/x.png" or "js/main.js". Convert them to root-absolute at render time
+// without rewriting the stored data.
+export function absoluteImageUrl(src) {
+  if (!src) return '';
+  const value = String(src).trim();
+  if (!value) return '';
+  if (/^(https?:)?\/\//i.test(value) || value.startsWith('/') || value.startsWith('data:')) return value;
+  return `/${value.replace(/^\.\//, '')}`;
 }

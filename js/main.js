@@ -1,10 +1,10 @@
 // ============ MAIN INITIALIZATION ============
 
-import { showSkeletons, showToast, escapeHTML } from './utils.js';
-import { PRODUCTS_DATABASE, loadProductsFromAPI, getProductById } from './api.js';
-import { CATALOG_METADATA, getAllPopularProducts, getAllRecommendedProducts, getRelatedProducts } from './products.js';
+import { showSkeletons, showToast, escapeHTML, PRODUCT_IMAGE_SKELETON, PRODUCT_IMAGE_FALLBACK, PRODUCT_IMAGE_LOAD_ATTR, PRODUCT_IMAGE_ERROR_ATTR } from './utils.js';
+import { PRODUCTS_DATABASE, loadProductsFromAPI, getAllProducts, productPath, absoluteImageUrl } from './api.js';
+import { CATALOG_METADATA, getHomepagePopular, getHomepageFeatured, getHomepageHero, getRelatedProducts } from './products.js';
 import {
-  createProductCard, handleBuyClick,
+  createProductCard, handleBuyClick, getCategoryLabel,
   viewProductDetails, loadMoreBrowse, loadMoreSearch, renderProducts,
   loadProductDetails, loadBrowsePage
 } from './ui.js';
@@ -44,40 +44,84 @@ window.displayCheckoutSummary = displayCheckoutSummary;
 window.setupCheckoutForm = setupCheckoutForm;
 window.displayConfirmation = displayConfirmation;
 
-// Keep the editorial hero cards in sync with the real product data.
-function hydrateFeaturedProducts() {
-  document.querySelectorAll('[data-featured-product]').forEach(card => {
-    const product = getProductById(card.dataset.featuredProduct);
-    if (!product) return;
+// ── Homepage hero (admin-managed via config, legacy fallback otherwise) ──
+function heroImageHTML(product, width, height) {
+  const imageSrc = absoluteImageUrl(product.images && product.images.length > 0 ? product.images[0] : product.image);
+  const name = escapeHTML(localizeProduct(product).name);
+  const img = imageSrc
+    ? `<img src="${escapeHTML(imageSrc)}" alt="${name}" class="product-image" width="${width}" height="${height}" loading="eager" decoding="async" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
+    : '';
+  return `${PRODUCT_IMAGE_SKELETON}${img}${PRODUCT_IMAGE_FALLBACK}`;
+}
 
-    const localized = localizeProduct(product);
-    card.setAttribute('href', `/product?id=${encodeURIComponent(localized.id)}`);
+function priceText(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '0';
+  return Number.isInteger(number) ? String(number) : number.toFixed(2);
+}
 
-    // Keep the curated, compressed hero artwork; only the commerce data is
-    // hydrated from the product record.
-    const title = card.querySelector('h2, h3');
-    if (title) {
-      title.textContent = localized.name;
-      title.setAttribute('data-i18n-skip', '');
-    }
+function renderHomepageHero(config) {
+  const showcase = document.querySelector('.hero-showcase');
+  if (!showcase) return;
+  const hero = getHomepageHero(config);
+  if (!hero.length) return;
 
-    const price = card.querySelector('.showcase-price');
-    if (price) {
-      const value = Number(localized.price);
-      price.textContent = `${Number.isInteger(value) ? value : value.toFixed(2)} TND`;
-    }
+  const main = localizeProduct(hero[0]);
+  const side = hero.slice(1, 3).map(localizeProduct);
+  const mainOld = Number(main.originalPrice) > Number(main.price) ? main.originalPrice : null;
 
-    const oldPrice = card.querySelector('.showcase-old');
-    if (oldPrice) {
-      const original = Number(localized.originalPrice);
-      if (Number.isFinite(original) && original > Number(localized.price)) {
-        oldPrice.textContent = `${Number.isInteger(original) ? original : original.toFixed(2)} TND`;
-        oldPrice.style.display = '';
-      } else {
-        oldPrice.style.display = 'none';
-      }
-    }
-  });
+  const sideHTML = side.map((product) => `
+      <a href="${productPath(product)}" class="showcase-mini product-image-shell" data-featured-product="${product.id}">
+        ${heroImageHTML(product, 320, 240)}
+        <div class="showcase-overlay">
+          <span class="showcase-label">${escapeHTML(getCategoryLabel(product))}</span>
+          <h3 data-i18n-skip>${escapeHTML(product.name)}</h3>
+          <span class="showcase-price" dir="ltr">${priceText(product.price)} TND</span>
+        </div>
+      </a>`).join('');
+
+  showcase.innerHTML = `
+    <a href="${productPath(main)}" class="showcase-main product-image-shell" data-featured-product="${main.id}">
+      ${heroImageHTML(main, 640, 360)}
+      <div class="showcase-overlay">
+        <span class="showcase-label">${escapeHTML(t('Featured release'))}</span>
+        <h2 data-i18n-skip>${escapeHTML(main.name)}</h2>
+        <div class="showcase-price-row">
+          <span class="showcase-price" dir="ltr">${priceText(main.price)} TND</span>
+          ${mainOld ? `<span class="showcase-old" dir="ltr">${priceText(mainOld)} TND</span>` : ''}
+        </div>
+      </div>
+    </a>
+    <div class="showcase-side">${sideHTML}</div>`;
+}
+
+// Admin preview mode (?preview=1): the homepage manager posts a draft config
+// via postMessage. Preview never saves and is noindexed.
+const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === '1';
+if (isPreviewMode) {
+  const robots = document.createElement('meta');
+  robots.setAttribute('name', 'robots');
+  robots.setAttribute('content', 'noindex');
+  document.head.appendChild(robots);
+}
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  const message = event.data;
+  if (!message || message.type !== 'dima-homepage-preview' || typeof message.config !== 'object') return;
+  previewConfig = message.config;
+  applyPreviewConfig();
+});
+
+let previewConfig = null;
+function applyPreviewConfig() {
+  if (!previewConfig || getAllProducts().length === 0) return;
+  try {
+    renderHomepageHero(previewConfig);
+    if (document.getElementById('most-popular-grid')) renderProducts('most-popular-grid', getHomepagePopular(previewConfig));
+    if (document.getElementById('recommended-grid')) renderProducts('recommended-grid', getHomepageFeatured(previewConfig));
+  } catch (error) {
+    console.error('Homepage preview render failed:', error);
+  }
 }
 
 document.addEventListener('DOMContentLoaded', async function() {
@@ -113,11 +157,12 @@ document.addEventListener('DOMContentLoaded', async function() {
       if (el) el.innerHTML = fallbackHTML;
     });
   } else {
-    hydrateFeaturedProducts();
+    renderHomepageHero();
 
-    // Initialize product grids
-    renderProducts('most-popular-grid', getAllPopularProducts());
-    renderProducts('recommended-grid', getAllRecommendedProducts());
+    // Initialize product grids from the homepage config (legacy flags otherwise)
+    renderProducts('most-popular-grid', getHomepagePopular());
+    renderProducts('recommended-grid', getHomepageFeatured());
+    applyPreviewConfig();
 
     // Page-specific product loading (runs after API data is available)
     if (!loadBrowsePage()) {
@@ -358,10 +403,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     i18n.onLanguageChange(() => {
       if (!apiSuccess) return;
       try {
-        hydrateFeaturedProducts();
+        renderHomepageHero();
         if (document.getElementById('most-popular-grid')) {
-          renderProducts('most-popular-grid', getAllPopularProducts());
-          renderProducts('recommended-grid', getAllRecommendedProducts());
+          renderProducts('most-popular-grid', getHomepagePopular());
+          renderProducts('recommended-grid', getHomepageFeatured());
         }
         if (document.getElementById('products-grid')) loadBrowsePage();
         if (document.querySelector('.product-detail-container')) {

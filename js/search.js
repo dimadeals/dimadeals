@@ -1,5 +1,5 @@
 import { escapeHTML, debounce, PRODUCT_IMAGE_SKELETON, PRODUCT_IMAGE_FALLBACK, PRODUCT_IMAGE_LOAD_ATTR, PRODUCT_IMAGE_ERROR_ATTR } from './utils.js';
-import { getAllProducts } from './api.js';
+import { getAllProducts, getProductById, productPath, absoluteImageUrl } from './api.js';
 import { getProductBroadCategory, getMainCategories, sortProducts } from './products.js';
 import { initSearchPagination } from './ui.js';
 
@@ -43,13 +43,13 @@ function jsArg(value) {
 }
 
 function createSuggestionItem(product) {
-  const imageSrc = product.images && product.images.length > 0 ? product.images[0] : product.image;
+  const imageSrc = absoluteImageUrl(product.images && product.images.length > 0 ? product.images[0] : product.image);
   const rating = Number(product.rating) || 0;
   const stars = '★'.repeat(Math.floor(rating)) + (rating % 1 ? '✦' : '');
   const ratingHTML = rating ? `<div class="suggestion-rating">${stars} ${rating.toFixed(1)}</div>` : '';
   const description = String(product.description || '');
   const imageHTML = imageSrc
-    ? `<img src="${escapeHTML(imageSrc)}" alt="${escapeHTML(product.name)}" class="suggestion-image product-image" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
+    ? `<img src="${escapeHTML(imageSrc)}" alt="${escapeHTML(product.name)}" class="suggestion-image product-image" width="46" height="46" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
     : '';
 
   return `
@@ -98,9 +98,10 @@ function hideSearchSuggestions() {
 }
 
 export function selectSuggestion(productId) {
-  // Store the selected product ID and navigate to the shareable product URL.
+  // Store the selected product ID and navigate to the shareable clean URL.
   try { localStorage.setItem('selectedProductId', String(productId)); } catch { /* ignore */ }
-  window.location.href = `/product?id=${encodeURIComponent(productId)}`;
+  const product = getProductById(productId);
+  window.location.href = productPath(product || { id: productId });
 }
 
 export function performSearch(query) {

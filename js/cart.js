@@ -1,5 +1,5 @@
 import { showToast, escapeHTML, PRODUCT_IMAGE_SKELETON, PRODUCT_IMAGE_FALLBACK, PRODUCT_IMAGE_LOAD_ATTR, PRODUCT_IMAGE_ERROR_ATTR } from './utils.js';
-import { getProductById } from './api.js';
+import { getProductById, absoluteImageUrl } from './api.js';
 
 const i18n = window.DimaI18n;
 const t = (message, vars) => (i18n ? i18n.t(message, vars) : message);
@@ -170,10 +170,10 @@ export function displayCart() {
     const itemElement = document.createElement('div');
     itemElement.className = 'cart-item';
     const product = getProductById(item.id);
-    const image = item.image || product?.images?.[0] || product?.image || '';
+    const image = absoluteImageUrl(item.image || product?.images?.[0] || product?.image || '');
     const name = localizedItemName(item);
     const imageHTML = image
-      ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" class="product-image" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
+      ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" class="product-image" width="92" height="72" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
       : '';
     itemElement.innerHTML = `
       <div class="item-image product-image-shell${image ? '' : ' is-failed'}">

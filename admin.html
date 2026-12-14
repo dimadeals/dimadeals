@@ -19,9 +19,10 @@
   }
 </script>
 <title>DIMA Deals — Admin Dashboard</title>
+<meta name="robots" content="noindex"/>
 <link rel="icon" type="image/png" href="images/brand.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Kaushan+Script&family=Montserrat:ital,wght@1,800;1,900&display=swap"/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root {
@@ -209,6 +210,33 @@ tbody td{padding:12px 14px;vertical-align:middle}
 .b-delivered  {background:rgba(0,230,118,.15); color:#00ff99;      border:1px solid rgba(0,230,118,.3)}
 .b-cancelled  {background:rgba(255,68,68,.1);  color:var(--red);   border:1px solid rgba(255,68,68,.2)}
 
+/* ─── PAYMENT BADGES ──────────────────────*/
+.b-paid       {background:rgba(0,230,118,.12); color:var(--green);border:1px solid rgba(0,230,118,.25)}
+.b-failed     {background:rgba(255,68,68,.12); color:var(--red);  border:1px solid rgba(255,68,68,.25)}
+.b-refunded   {background:rgba(8,217,214,.12); color:var(--cyan); border:1px solid rgba(8,217,214,.25)}
+
+/* ─── SIDEBAR COUNT BADGE ────────────────*/
+.s-badge{
+  margin-inline-start:auto;min-width:20px;padding:1px 7px;border-radius:20px;
+  background:var(--yellow);color:#000;font-size:10px;font-weight:800;text-align:center;
+}
+
+/* ─── SOFT INLINE WARNING ────────────────*/
+.soft-warn{
+  margin-top:10px;padding:8px 12px;border:1px solid rgba(255,212,10,.25);
+  border-radius:var(--radius-sm);background:rgba(255,212,10,.08);color:var(--yellow);
+  font-size:12px;font-weight:500;
+}
+
+/* ─── TOPBAR SOUND TOGGLE ────────────────*/
+.sound-btn{
+  display:flex;align-items:center;justify-content:center;width:34px;height:34px;
+  background:transparent;border:1px solid var(--card-border);border-radius:var(--radius-sm);
+  color:var(--text-muted);cursor:pointer;font-size:13px;transition:var(--tr);
+}
+.sound-btn:hover{background:var(--hover-bg);color:var(--text)}
+.sound-btn.on{color:var(--cyan);border-color:rgba(8,217,214,.4)}
+
 /* ─── ORDERS TOOLBAR ─────────────────────*/
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
 .search-wrap{flex:1;min-width:190px;position:relative}
@@ -347,12 +375,75 @@ tbody td{padding:12px 14px;vertical-align:middle}
 .subcat-name{font-weight:500;flex:1}
 .subcat-actions{display:flex;gap:6px}
 
+/* ─── HOMEPAGE MANAGER ───────────────────*/
+.hp-block{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.hp-block-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.hp-block-head h3{font-size:14px;font-weight:700}
+.hp-hint{font-size:11px;color:var(--text-muted)}
+.hp-count{font-size:11px;color:var(--text-dim);background:#1e1e1e;padding:2px 8px;border-radius:20px}
+.hp-block-head .hp-add-btn{margin-inline-start:auto}
+.hp-items{display:flex;flex-direction:column;gap:8px}
+.hp-item{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0d0d0d;border:1px solid var(--card-border);border-radius:var(--radius-sm)}
+.hp-item.dragging{opacity:.5}
+.hp-item.drag-over{border-color:var(--primary)}
+.hp-drag{color:var(--text-dim);cursor:grab;padding:2px}
+.hp-thumb{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#1e1e1e;flex-shrink:0}
+.hp-item-info{flex:1;min-width:0}
+.hp-item-name{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-item-price{font-size:11px;color:var(--cyan)}
+.hp-actions{display:flex;gap:6px}
+.hp-last{font-size:11px;color:var(--text-muted)}
+.hp-pick-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;background:#0d0d0d;border:1px solid var(--card-border);border-radius:var(--radius-sm);color:var(--text);cursor:pointer;font-size:12px;text-align:start;margin-bottom:6px}
+.hp-pick-item:hover:not(:disabled){background:var(--hover-bg)}
+.hp-pick-item:disabled{opacity:.4;cursor:not-allowed}
+.hp-pick-item .hp-thumb{width:34px;height:34px}
+.hp-diff{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;margin-bottom:12px}
+.hp-diff-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.hp-diff-tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.hp-diff-tag.added{background:rgba(0,230,118,.15);color:var(--green)}
+.hp-diff-tag.removed{background:rgba(255,68,68,.15);color:var(--red)}
+.hp-diff-tag.moved{background:rgba(255,212,10,.15);color:var(--yellow)}
+.hp-preview-tools{display:flex;gap:8px;margin-bottom:10px}
+.hp-frame-wrap{border:1px solid var(--card-border);border-radius:var(--radius-sm);overflow:hidden;background:var(--bg)}
+.hp-frame-wrap iframe{width:100%;height:560px;border:0;display:block}
+.hp-frame-wrap.mobile{max-width:390px;margin:0 auto}
+.hp-preview-modal{max-width:1100px}
+
 @media(max-width:900px){
   .sidebar{width:200px}
   .main-wrap{margin-left:200px}
   .kpi-grid{grid-template-columns:repeat(2,1fr)}
   .charts-row{grid-template-columns:1fr}
 }
+
+/* ─── DIMA DEALS WORDMARK (shared with style.css) ─── */
+.dd-wordmark{
+  position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;
+  line-height:.82;letter-spacing:.01em;white-space:nowrap;direction:ltr;
+  transform:rotate(-3deg);transform-origin:left center;font-size:15px;
+}
+.dd-wordmark-dima{
+  font-family:'Montserrat','Archivo Black','Segoe UI',sans-serif;font-style:italic;font-weight:900;
+  font-size:.98em;color:#fff;-webkit-text-stroke:1.6px #000;paint-order:stroke fill;
+  text-shadow:2px 2px 0 #000,3.5px 3.5px 0 rgba(0,0,0,.85);
+}
+.dd-wordmark-deals{
+  position:relative;z-index:1;margin-top:-.2em;margin-inline-start:.14em;
+  font-family:'Kaushan Script','Permanent Marker','Segoe Script',cursive;font-weight:400;font-size:1.12em;
+  color:#ff89a4;background:linear-gradient(90deg,#ff66c4 0%,#ff89a4 30%,#ffac86 62%,#ffd95a 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:1.4px #000;paint-order:stroke fill;
+  filter:drop-shadow(2px 2px 0 #000) drop-shadow(.5px .5px 0 rgba(0,0,0,.7)) drop-shadow(0 0 .6px rgba(255,255,255,.35));
+}
+.dd-wordmark-deals::after{
+  content:'★';position:absolute;top:-.12em;inset-inline-end:-.82em;font-size:.42em;color:#ffd700;
+  -webkit-text-stroke:1.4px #000;paint-order:stroke fill;text-shadow:1.5px 1.5px 0 rgba(0,0,0,.9);transform:rotate(10deg);
+}
+.login-logo-mark{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}
+.login-logo-mark .logo-mark{height:44px;width:44px;border-radius:50%;object-fit:cover;background:#f7f7f4}
+.login-logo-mark .dd-wordmark{font-size:17px}
+.sidebar-brand .dd-wordmark{font-size:13px}
+.sidebar-brand img{height:30px;width:30px;border-radius:50%;object-fit:cover;background:#f7f7f4}
 
 /* ── Arabic / RTL support ────────────────── */
 html[lang='ar'] body,
@@ -385,7 +476,10 @@ html[lang='ar'] textarea{
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <img src="images/DimaDealsLogo.png" alt="DIMA Deals" onerror="this.style.display='none'"/>
+      <div class="login-logo-mark">
+        <img src="images/brand.png" alt="" class="logo-mark" onerror="this.style.display='none'"/>
+        <span class="dd-wordmark" aria-hidden="true"><span class="dd-wordmark-dima">DIMA</span><span class="dd-wordmark-deals">DEALS</span></span>
+      </div>
       <h1>Admin Dashboard</h1>
       <span>DIMA Deals Control Panel</span>
     </div>
@@ -416,14 +510,15 @@ html[lang='ar'] textarea{
   <!-- ── SIDEBAR ─────────────────────── -->
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <a href="/" target="_blank">
-        <img src="images/DimaDealsLogo.png" alt="DIMA" onerror="this.style.display='none'"/>
-        <span>DIMA Deals</span>
+      <a href="/" target="_blank" aria-label="DIMA Deals">
+        <img src="images/brand.png" alt="DIMA" onerror="this.style.display='none'"/>
+        <span class="dd-wordmark" aria-hidden="true"><span class="dd-wordmark-dima">DIMA</span><span class="dd-wordmark-deals">DEALS</span></span>
       </a>
     </div>
     <ul class="s-nav">
       <li><a href="#" class="active" data-sec="overview"><i class="fas fa-chart-line"></i> Overview</a></li>
-      <li><a href="#" data-sec="orders"><i class="fas fa-shopping-bag"></i> Orders</a></li>
+      <li><a href="#" data-sec="homepage"><i class="fas fa-home"></i> Homepage</a></li>
+      <li><a href="#" data-sec="orders"><i class="fas fa-shopping-bag"></i> Orders <span class="s-badge" id="orders-pending-badge" hidden>0</span></a></li>
       <li><a href="#" data-sec="categories"><i class="fas fa-tags"></i> Categories</a></li>
       <li><a href="#" data-sec="products"><i class="fas fa-box"></i> Products</a></li>
       <li><a href="#" data-sec="messages"><i class="fas fa-envelope"></i> Messages</a></li>
@@ -442,6 +537,9 @@ html[lang='ar'] textarea{
         <h1 id="page-title">Overview</h1>
       </div>
       <div class="topbar-right">
+        <button class="sound-btn" id="sound-toggle" aria-label="Order alert sound" title="Order alert sound">
+          <i class="fas fa-bell-slash"></i>
+        </button>
         <select class="f-select" data-language-select aria-label="Language">
           <option value="en">EN</option>
           <option value="fr">FR</option>
@@ -468,7 +566,7 @@ html[lang='ar'] textarea{
           <div class="kpi-icon"><i class="fas fa-coins"></i></div>
           <div class="kpi-label">Total Revenue</div>
           <div class="kpi-value" id="k-revenue">—</div>
-          <div class="kpi-sub">TND</div>
+          <div class="kpi-sub" id="k-revenue-sub">TND</div>
         </div>
         <div class="kpi" style="--kpi-color:var(--yellow);--kpi-icon-bg:rgba(255,212,10,.1)">
           <div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div>
@@ -520,6 +618,50 @@ html[lang='ar'] textarea{
       </div>
     </div><!-- /overview -->
 
+    <!-- ── HOMEPAGE SECTION ────────────── -->
+    <div class="s-content" id="sec-homepage">
+      <div class="toolbar">
+        <button class="btn btn-secondary btn-sm" id="hp-preview-btn">
+          <i class="fas fa-eye"></i> Preview changes
+        </button>
+        <button class="btn btn-secondary btn-sm" id="hp-discard-btn">
+          <i class="fas fa-undo"></i> Discard draft
+        </button>
+        <button class="btn btn-primary btn-sm" id="hp-publish-btn">
+          <i class="fas fa-check"></i> Publish changes
+        </button>
+        <span class="hp-last" id="hp-last-published"></span>
+      </div>
+
+      <div class="hp-block" data-list="hero" data-max="3">
+        <div class="hp-block-head">
+          <h3>Hero</h3>
+          <span class="hp-hint">Main / Side 1 / Side 2</span>
+          <span class="hp-count" id="hp-count-hero"></span>
+          <button class="btn btn-secondary btn-sm hp-add-btn"><i class="fas fa-plus"></i> Add product</button>
+        </div>
+        <div class="hp-items" id="hp-items-hero"></div>
+      </div>
+
+      <div class="hp-block" data-list="popular" data-max="8">
+        <div class="hp-block-head">
+          <h3>Most popular</h3>
+          <span class="hp-count" id="hp-count-popular"></span>
+          <button class="btn btn-secondary btn-sm hp-add-btn"><i class="fas fa-plus"></i> Add product</button>
+        </div>
+        <div class="hp-items" id="hp-items-popular"></div>
+      </div>
+
+      <div class="hp-block" data-list="featured" data-max="8">
+        <div class="hp-block-head">
+          <h3>Featured deals</h3>
+          <span class="hp-count" id="hp-count-featured"></span>
+          <button class="btn btn-secondary btn-sm hp-add-btn"><i class="fas fa-plus"></i> Add product</button>
+        </div>
+        <div class="hp-items" id="hp-items-featured"></div>
+      </div>
+    </div><!-- /homepage -->
+
     <!-- ── ORDERS SECTION ────────────── -->
     <div class="s-content" id="sec-orders">
       <div class="toolbar">
@@ -534,6 +676,13 @@ html[lang='ar'] textarea{
           <option value="completed">Completed</option>
           <option value="delivered">Delivered</option>
           <option value="cancelled">Cancelled</option>
+        </select>
+        <select class="f-select" id="payment-filter">
+          <option value="all">All Payments</option>
+          <option value="pending">Pending</option>
+          <option value="paid">Paid</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
         </select>
         <select class="f-select" id="order-sort">
           <option value="date-desc">Date (Newest)</option>
@@ -660,24 +809,31 @@ html[lang='ar'] textarea{
 </div><!-- /dashboard -->
 
 <!-- ── ORDER DETAIL MODAL ──────────────── -->
-<div class="modal-bg" id="order-modal">
+<div class="modal-bg" id="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
   <div class="modal">
     <div class="mhead">
-      <h3>Order Details</h3>
+      <h3 id="order-modal-title">Order Details</h3>
       <button class="mclose" onclick="closeModal()"><i class="fas fa-times"></i></button>
     </div>
     <div class="mbody" id="modal-body"></div>
+    <div class="soft-warn" id="payment-warning" hidden style="margin:0 22px 12px"></div>
     <div class="mfooter">
       <div class="status-row">
-        <select id="modal-status">
+        <select id="modal-status" aria-label="Status">
           <option value="pending">Pending</option>
           <option value="processing">Processing</option>
           <option value="completed">Completed</option>
           <option value="delivered">Delivered</option>
           <option value="cancelled">Cancelled</option>
         </select>
+        <select id="modal-payment" aria-label="Payment">
+          <option value="pending">Pending</option>
+          <option value="paid">Paid</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
+        </select>
         <button class="btn btn-primary btn-sm" id="save-status-btn">
-          <i class="fas fa-check"></i> Save Status
+          <i class="fas fa-check"></i> Save Changes
         </button>
       </div>
       <button class="btn btn-danger btn-sm" id="del-btn">
@@ -688,7 +844,7 @@ html[lang='ar'] textarea{
 </div>
 
 <!-- ── PRODUCT FORM MODAL ──────────── -->
-<div class="modal-bg" id="product-modal">
+<div class="modal-bg" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
   <div class="modal">
     <div class="mhead">
       <h3 id="product-modal-title">Add Product</h3>
@@ -703,6 +859,10 @@ html[lang='ar'] textarea{
         <div class="form-group">
           <label class="lbl">Name</label>
           <input type="text" id="prod-name" class="field" placeholder="Product name" required/>
+        </div>
+        <div class="form-group">
+          <label class="lbl">Slug</label>
+          <input type="text" id="prod-slug" class="field" placeholder="Auto-generated from the product name if left empty"/>
         </div>
         <div class="form-group">
           <label class="lbl">Category</label>
@@ -751,6 +911,7 @@ html[lang='ar'] textarea{
             <span class="lbl" style="margin:0">In Stock</span>
           </label>
         </div>
+        <span style="font-size:10px;color:var(--text-muted)">These flags drive card badges. The Homepage section decides what appears on the home page.</span>
       </form>
     </div>
     <div class="mfooter">
@@ -763,7 +924,7 @@ html[lang='ar'] textarea{
 </div>
 
 <!-- ── MAIN CATEGORY FORM MODAL ───────── -->
-<div class="modal-bg" id="main-cat-modal">
+<div class="modal-bg" id="main-cat-modal" role="dialog" aria-modal="true" aria-labelledby="main-cat-modal-title">
   <div class="modal">
     <div class="mhead">
       <h3 id="main-cat-modal-title">Add Main Category</h3>
@@ -787,7 +948,7 @@ html[lang='ar'] textarea{
 </div>
 
 <!-- ── SUBCATEGORY FORM MODAL ────────── -->
-<div class="modal-bg" id="subcat-modal">
+<div class="modal-bg" id="subcat-modal" role="dialog" aria-modal="true" aria-labelledby="subcat-modal-title">
   <div class="modal">
     <div class="mhead">
       <h3 id="subcat-modal-title">Add Subcategory</h3>
@@ -810,6 +971,47 @@ html[lang='ar'] textarea{
       <button class="btn btn-primary" id="save-subcat-btn">
         <i class="fas fa-check"></i> Save
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── HOMEPAGE PRODUCT PICKER ────────── -->
+<div class="modal-bg" id="hp-picker-modal" role="dialog" aria-modal="true" aria-labelledby="hp-picker-title">
+  <div class="modal">
+    <div class="mhead">
+      <h3 id="hp-picker-title">Add product</h3>
+      <button class="mclose" onclick="closeHpPicker()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mbody">
+      <div class="search-wrap" style="position:relative;flex:none;margin-bottom:12px">
+        <i class="fas fa-search"></i>
+        <input type="text" id="hp-picker-search" placeholder="Search products…"/>
+      </div>
+      <div id="hp-picker-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── HOMEPAGE PREVIEW ──────────────── -->
+<div class="modal-bg" id="hp-preview-modal" role="dialog" aria-modal="true" aria-labelledby="hp-preview-title">
+  <div class="modal hp-preview-modal">
+    <div class="mhead">
+      <h3 id="hp-preview-title">Preview changes</h3>
+      <button class="mclose" onclick="closeHpPreview()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mbody">
+      <div class="hp-diff" id="hp-diff"></div>
+      <div class="hp-preview-tools">
+        <button class="pg-btn hp-width-btn active" data-width="desktop" id="hp-preview-desktop">Desktop</button>
+        <button class="pg-btn hp-width-btn" data-width="mobile" id="hp-preview-mobile">Mobile</button>
+      </div>
+      <div class="hp-frame-wrap" id="hp-frame-wrap">
+        <iframe id="hp-frame" title="Homepage preview" src="/?preview=1"></iframe>
+      </div>
+    </div>
+    <div class="mfooter">
+      <button class="btn btn-secondary" id="hp-preview-discard">Discard draft</button>
+      <button class="btn btn-primary" id="hp-preview-publish">Publish changes</button>
     </div>
   </div>
 </div>
@@ -842,6 +1044,17 @@ let lastStats  = null;
 let pendingConfirm = null;
 const PER_PAGE = 15;
 let rChart = null, sChart = null;
+
+// New-order watcher + notification sound
+let knownNewestCreatedAt = null;
+let knownOrderIds = new Set();
+let pollTimer = null;
+let audioCtx = null;
+let soundOn = false;
+let baseTitle = '';
+
+// Discard-changes guard (snapshot taken when a modal opens)
+let dirtyTracker = null;
 
 // Products management
 let allProducts      = [];
@@ -934,30 +1147,202 @@ const STATUS_BADGE = {
 };
 function badge(s){ return STATUS_BADGE[s] || `<span class="badge">${esc(s||'—')}</span>`; }
 
+const PAYMENT_BADGE = {
+  pending:  '<span class="badge b-pending"><i class="fas fa-clock"></i> Pending</span>',
+  paid:     '<span class="badge b-paid"><i class="fas fa-check"></i> Paid</span>',
+  failed:   '<span class="badge b-failed"><i class="fas fa-times"></i> Failed</span>',
+  refunded: '<span class="badge b-refunded"><i class="fas fa-undo"></i> Refunded</span>',
+};
+function paymentBadge(s){ return PAYMENT_BADGE[s] || badge(s); }
+
 // ── Toast ───────────────────────────────────
-function toast(msg, type='inf'){
+// Optional clickHandler turns the toast into an action (used for new orders).
+function toast(msg, type='inf', clickHandler){
   const el = document.createElement('div');
   el.className = `toast t-${type}`;
   const icons = {ok:'fa-check-circle', err:'fa-exclamation-circle', inf:'fa-info-circle'};
   el.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i>${esc(t(msg))}`;
+  if (typeof clickHandler === 'function') {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', clickHandler);
+  }
   document.getElementById('toasts').appendChild(el);
-  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 3200);
+  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 5000);
 }
 
 // ── Confirm dialog ──────────────────────────
-function confirmDialog(title, msg){
+// opts: { yesLabel, noLabel, danger } — danger defaults to true (delete-red).
+// Discard-changes dialogs pass danger:false so they use the neutral button.
+function confirmDialog(title, msg, opts){
   return new Promise(resolve => {
-    pendingConfirm = { title, msg };
+    opts = opts || {};
+    pendingConfirm = { title, msg, opts };
     document.getElementById('confirm-title').textContent = t(title);
     document.getElementById('confirm-msg').textContent   = t(msg);
+    const yes = document.getElementById('confirm-yes');
+    const no  = document.getElementById('confirm-no');
+    yes.textContent = opts.yesLabel ? t(opts.yesLabel) : t('Confirm');
+    no.textContent  = opts.noLabel  ? t(opts.noLabel)  : t('Cancel');
+    yes.className = 'btn ' + (opts.danger === false ? 'btn-secondary' : 'btn-danger');
+    no.className  = 'btn btn-secondary';
     const bg = document.getElementById('confirm-bg');
     bg.classList.add('open');
-    document.getElementById('confirm-yes').onclick = ()=>{ bg.classList.remove('open'); resolve(true); };
-    document.getElementById('confirm-no').onclick  = ()=>{ bg.classList.remove('open'); resolve(false); };
+    const close = (result) => { bg.classList.remove('open'); bg.onclick = null; resolve(result); };
+    yes.onclick = ()=> close(true);
+    no.onclick  = ()=> close(false);
+    bg.onclick  = (e)=>{ if(e.target===bg) close(false); };
   });
 }
 
-// ── API helper ───────────────────────────────
+// ── Discard-changes guard ────────────────────
+function formSnapshot(scope){
+  if (!scope) return '';
+  const els = scope.querySelectorAll('input, select, textarea');
+  return JSON.stringify([...els].map(el => {
+    const key = el.id || el.name || '';
+    return [key, el.type === 'checkbox' ? String(el.checked) : String(el.value)];
+  }));
+}
+
+function startDirty(snapshotFn){
+  const initial = typeof snapshotFn === 'function' ? snapshotFn() : '';
+  dirtyTracker = { snapshot: snapshotFn, initial };
+}
+
+function endDirty(){ dirtyTracker = null; }
+
+function isDirty(){
+  if (!dirtyTracker) return false;
+  try { return dirtyTracker.snapshot() !== dirtyTracker.initial; } catch { return false; }
+}
+
+async function guardClose(closeFn){
+  if (isDirty()) {
+    const ok = await confirmDialog(
+      'Discard changes?',
+      'You have unsaved changes. If you leave now they will be lost.',
+      { yesLabel: 'Discard', noLabel: 'Keep editing', danger: false }
+    );
+    if (!ok) return false;
+  }
+  closeFn();
+  endDirty();
+  return true;
+}
+
+// ── New-order watcher + notification sound ───
+function updatePendingBadge(count){
+  const el = document.getElementById('orders-pending-badge');
+  if (!el) return;
+  el.textContent = String(count ?? 0);
+  el.hidden = (count ?? 0) <= 0;
+}
+
+function pendingCount(){
+  return allOrders.filter(o => o.status === 'pending').length;
+}
+
+function updateTabTitle(){
+  if (!baseTitle) baseTitle = document.title;
+  const n = pendingCount();
+  const prefix = n > 0 ? `(${n}) ` : '';
+  if (!document.title.startsWith(prefix) || (n === 0 && document.title.startsWith('('))) {
+    document.title = n > 0 ? `${prefix}${baseTitle}` : baseTitle;
+  }
+}
+
+function loadSoundPref(){
+  try { return localStorage.getItem('adminSound') === '1'; } catch { return false; }
+}
+
+function renderSoundToggle(){
+  const btn = document.getElementById('sound-toggle');
+  if (!btn) return;
+  btn.classList.toggle('on', soundOn);
+  btn.querySelector('i').className = soundOn ? 'fas fa-bell' : 'fas fa-bell-slash';
+  btn.setAttribute('aria-label', t(soundOn ? 'Order alert sound on' : 'Order alert sound off'));
+  btn.setAttribute('title', btn.getAttribute('aria-label'));
+}
+
+function playNotifySound(){
+  if (!soundOn) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, t0);
+    osc.frequency.setValueAtTime(660, t0 + 0.12);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.32);
+  } catch { /* audio unavailable — ignore */ }
+}
+
+async function pollOrders(){
+  if (!adminKey || document.hidden) return;
+  try {
+    const data = await apiFetch('/api/orders?summary=1');
+    const s = data && data.summary;
+    if (!s) return;
+    updatePendingBadge(s.pending);
+    if (s.newestOrderId
+        && knownNewestCreatedAt !== null
+        && s.newestCreatedAt
+        && new Date(s.newestCreatedAt).getTime() > knownNewestCreatedAt
+        && !knownOrderIds.has(s.newestOrderId)) {
+      knownOrderIds.add(s.newestOrderId);
+      knownNewestCreatedAt = Math.max(knownNewestCreatedAt, new Date(s.newestCreatedAt).getTime());
+      const newest = s.newestOrder || {};
+      toast(
+        t('New order — {name} — {total} TND', { name: newest.fullname || '—', total: fmtNum(newest.total) }),
+        'ok',
+        () => { switchSec('orders'); openModal(s.newestOrderId); }
+      );
+      playNotifySound();
+      quietRefresh();
+    }
+  } catch (error) {
+    // 401 already triggers logout; transient network errors stay silent.
+    if (!error || error.message !== 'Unauthorized') console.error('[poll]', error);
+  }
+}
+
+// Quiet list/KPI update after a new order arrives — no "Refreshed" toast.
+async function quietRefresh(){
+  try {
+    const data = await fetchAllOrders();
+    allOrders = data.orders || [];
+    applyFilters();
+    updateKPIs(data.stats);
+    renderRecent();
+    buildCharts(data.stats);
+    updatePendingBadge(pendingCount());
+    updateTabTitle();
+  } catch (error) { console.error('[quietRefresh]', error); }
+}
+
+function startPolling(){
+  if (pollTimer) return;
+  pollTimer = setInterval(pollOrders, 30000);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+}
+
+function onVisibilityChange(){
+  if (!document.hidden && adminKey) pollOrders();
+}
+
+function stopPolling(){
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+}
 async function apiFetch(url, opts={}) {  const res = await fetch(url, {
     ...opts,
     headers: { 'Content-Type': 'application/json', Authorization: adminKey, ...opts.headers }
@@ -1000,6 +1385,7 @@ async function fetchAllOrders() {
 }
 
 // ── Login / Logout ──────────────────────────
+let loginFailures = 0;
 async function login() {
   const key = document.getElementById('key-input').value.trim();
   if (!key) return;
@@ -1013,14 +1399,23 @@ async function login() {
     let data;
     try { data = JSON.parse(text); } catch(e) { throw new Error('Invalid JSON response'); }
     if (!res.ok || data.success === false) throw new Error(data.error || 'bad key');
+    loginFailures = 0;
     adminKey = key;
     sessionStorage.setItem('ak', key);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('dashboard').classList.add('vis');
     _resetIdleTimer();
+    // Prime the AudioContext inside the user gesture (autoplay rules).
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx && !audioCtx) audioCtx = new Ctx();
+    } catch { /* audio unavailable */ }
     await initDash(data);
   } catch(e) {
     console.error(e);
+    // Cheap client-side throttling for repeated wrong keys.
+    loginFailures += 1;
+    await new Promise(resolve => setTimeout(resolve, loginFailures >= 5 ? 5000 : 800));
     const el = document.getElementById('login-err');
     el.textContent = 'Invalid admin key. Please try again.';
     el.style.display = 'block';
@@ -1032,6 +1427,9 @@ async function login() {
 
 function logout() {
   adminKey = '';
+  stopPolling();
+  updatePendingBadge(0);
+  if (baseTitle) document.title = baseTitle;
   sessionStorage.removeItem('ak');
   document.getElementById('dashboard').classList.remove('vis');
   document.getElementById('login-screen').style.display = 'flex';
@@ -1054,6 +1452,16 @@ async function initDash(data) {
   filtered  = [...allOrders];
   const stats = orderData.stats || data.stats;
 
+  // Baseline for the new-order watcher: nothing that existed at login alerts.
+  knownNewestCreatedAt = allOrders.length
+    ? Math.max(...allOrders.map(o => new Date(o.createdAt).getTime()))
+    : null;
+  knownOrderIds = new Set(allOrders.map(o => o.orderId));
+  baseTitle = document.title;
+  updatePendingBadge(stats?.pending ?? pendingCount());
+  updateTabTitle();
+  startPolling();
+
   // Categories must exist before the product form / filters are populated.
   await loadCategories();
   await loadProducts();
@@ -1071,8 +1479,20 @@ async function refresh(){
   try {
     const data = await fetchAllOrders();
     allOrders = data.orders || [];
+    // Auto-login from a saved session goes through refresh(); establish the
+    // new-order baseline once so pre-existing orders never trigger alerts.
+    if (knownNewestCreatedAt === null && knownOrderIds.size === 0) {
+      knownNewestCreatedAt = allOrders.length
+        ? Math.max(...allOrders.map(o => new Date(o.createdAt).getTime()))
+        : null;
+      knownOrderIds = new Set(allOrders.map(o => o.orderId));
+      baseTitle = document.title;
+      startPolling();
+    }
     applyFilters();
     updateKPIs(data.stats);
+    updatePendingBadge(pendingCount());
+    updateTabTitle();
     renderRecent();
     buildCharts(data.stats);
     if (!allCategories.length) await loadCategories();
@@ -1089,6 +1509,13 @@ function updateKPIs(s){
   document.getElementById('k-revenue').textContent = fmtNum(s.revenue ?? 0);
   document.getElementById('k-pending').textContent = (s.pending ?? 0).toLocaleString();
   document.getElementById('k-today').textContent   = (s.today   ?? 0).toLocaleString();
+  const revenueSub = document.getElementById('k-revenue-sub');
+  if (revenueSub) {
+    const pendingRevenue = Number(s.pendingRevenue) || 0;
+    revenueSub.textContent = pendingRevenue > 0
+      ? `TND · ${t('Pending')}: ${fmtNum(pendingRevenue)} TND`
+      : 'TND';
+  }
 }
 
 // ── Charts ──────────────────────────────────
@@ -1104,7 +1531,7 @@ function buildRevenueChart(){
     const d = new Date(); d.setDate(d.getDate()-i);
     labels.push(i18n ? i18n.formatDate(d, { month: 'short', day: 'numeric' }) : d.toLocaleDateString('en-GB',{month:'short',day:'numeric'}));
     const ds = d.toDateString();
-    values.push(allOrders.filter(o=>new Date(o.createdAt).toDateString()===ds).reduce((s,o)=>s+(o.total||0),0));
+    values.push(allOrders.filter(o=>new Date(o.createdAt).toDateString()===ds && o.status!=='cancelled' && o.paymentStatus==='paid').reduce((s,o)=>s+(o.total||0),0));
   }
   if (rChart) rChart.destroy();
   rChart = new Chart(ctx,{
@@ -1169,8 +1596,10 @@ function renderRecent(){
 function applyFilters(){
   const q      = (document.getElementById('order-search')?.value||'').toLowerCase().trim();
   const status = document.getElementById('status-filter')?.value||'all';
+  const payment = document.getElementById('payment-filter')?.value||'all';
   filtered = allOrders.filter(o=>{
     if (status!=='all' && o.status!==status) return false;
+    if (payment!=='all' && (o.paymentStatus||'pending')!==payment) return false;
     if (q) return o.orderId?.toLowerCase().includes(q)||o.email?.toLowerCase().includes(q)||o.fullname?.toLowerCase().includes(q);
     return true;
   });
@@ -1195,7 +1624,7 @@ function renderOrdersTable(){
       <td><div class="cname" data-i18n-skip>${esc(o.fullname||'—')}</div><div class="cemail" data-i18n-skip>${esc(o.email||'—')}</div></td>
       <td>${esc(String(o.items?.length??0))}</td>
       <td>${esc(fmtNum(o.total))} TND</td>
-      <td>${badge(o.paymentStatus||'pending')}</td>
+      <td>${paymentBadge(o.paymentStatus||'pending')}</td>
       <td>${badge(o.status)}</td>
       <td>${esc(fmtDate(o.createdAt))}</td>
       <td onclick="event.stopPropagation()">
@@ -1250,7 +1679,7 @@ function openModal(orderId){
         <div class="info-box"><div class="info-box-label">Order ID</div><div class="info-box-val" style="font-family:monospace;color:var(--cyan)">${esc(o.orderId)}</div></div>
         <div class="info-box"><div class="info-box-label">Created At</div><div class="info-box-val">${esc(fmtDate(o.createdAt))}</div></div>
         <div class="info-box"><div class="info-box-label">Status</div><div class="info-box-val">${badge(o.status)}</div></div>
-        <div class="info-box"><div class="info-box-label">Payment</div><div class="info-box-val">${badge(o.paymentStatus||'pending')}</div></div>
+        <div class="info-box"><div class="info-box-label">Payment</div><div class="info-box-val">${paymentBadge(o.paymentStatus||'pending')}</div></div>
       </div>
     </div>
     <div class="msec">
@@ -1275,22 +1704,56 @@ function openModal(orderId){
     </div>`;
 
   document.getElementById('modal-status').value = o.status || 'pending';
+  document.getElementById('modal-payment').value = o.paymentStatus || 'pending';
+  updatePaymentWarning();
+  startDirty(orderModalSnapshot);
   document.getElementById('order-modal').classList.add('open');
+  document.getElementById('modal-status').focus();
 }
 
-function closeModal(){
-  document.getElementById('order-modal').classList.remove('open');
-  curOrder = null;
+function orderModalSnapshot(){
+  return `${document.getElementById('modal-status')?.value}|${document.getElementById('modal-payment')?.value}`;
+}
+
+// Soft one-line warning when the order is finished but payment is still pending.
+function updatePaymentWarning(){
+  const el = document.getElementById('payment-warning');
+  if (!el) return;
+  const status = document.getElementById('modal-status')?.value;
+  const payment = document.getElementById('modal-payment')?.value;
+  if ((status === 'completed' || status === 'delivered') && payment === 'pending') {
+    el.textContent = t('This order is completed or delivered but payment is still pending.');
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+}
+
+async function closeModal(){
+  const el = document.getElementById('order-modal');
+  if (!el.classList.contains('open')) return;
+  await guardClose(()=>{
+    el.classList.remove('open');
+    curOrder = null;
+  });
 }
 
 // ── Navigation ───────────────────────────────
-function switchSec(name){
+async function switchSec(name){
+  const current = document.querySelector('.s-nav a.active')?.dataset.sec;
+  if (current === 'homepage' && name !== 'homepage' && hpIsDirty()) {
+    const ok = await confirmDialog('Discard changes?', 'You have unsaved homepage changes. If you leave now they will be lost.', { yesLabel: 'Discard', noLabel: 'Keep editing', danger: false });
+    if (!ok) return;
+    hpDraft = hpCloneLive();
+    renderHomepage();
+  }
   document.querySelectorAll('.s-content').forEach(el=>el.classList.remove('active'));
   document.querySelectorAll('.s-nav a').forEach(a=>a.classList.remove('active'));
   document.getElementById(`sec-${name}`)?.classList.add('active');
   document.querySelector(`[data-sec="${name}"]`)?.classList.add('active');
   const sectionTitles = {
     overview: t('Overview'),
+    homepage: t('Homepage'),
     orders: t('Orders'),
     categories: t('Categories'),
     products: t('Products'),
@@ -1355,11 +1818,17 @@ function openAddMainCatModal(){
   document.getElementById('main-cat-form').reset();
   currentEditingMainCat = null;
   document.getElementById('main-cat-modal').classList.add('open');
+  startDirty(()=>formSnapshot(document.getElementById('main-cat-form')));
+  document.getElementById('main-cat-name').focus();
 }
 
-function closeMainCatModal(){
-  document.getElementById('main-cat-modal').classList.remove('open');
-  currentEditingMainCat = null;
+async function closeMainCatModal(){
+  const el = document.getElementById('main-cat-modal');
+  if (!el.classList.contains('open')) return;
+  await guardClose(()=>{
+    el.classList.remove('open');
+    currentEditingMainCat = null;
+  });
 }
 
 function openAddSubcatModal(mainCatName){
@@ -1370,6 +1839,8 @@ function openAddSubcatModal(mainCatName){
   document.getElementById('main-cat-for-subcat').value = mainCatName;
   document.getElementById('subcat-name').value = '';
   document.getElementById('subcat-modal').classList.add('open');
+  startDirty(()=>formSnapshot(document.getElementById('subcat-form')));
+  document.getElementById('subcat-name').focus();
 }
 
 function editSubcat(mainCatName, subcatName){
@@ -1380,13 +1851,19 @@ function editSubcat(mainCatName, subcatName){
   document.getElementById('main-cat-for-subcat').value = mainCatName;
   document.getElementById('subcat-name').value = subcatName;
   document.getElementById('subcat-modal').classList.add('open');
+  startDirty(()=>formSnapshot(document.getElementById('subcat-form')));
+  document.getElementById('subcat-name').focus();
 }
 
-function closeSubcatModal(){
-  document.getElementById('subcat-modal').classList.remove('open');
-  currentEditingMainCat = null;
-  currentEditingSubcat = null;
-  isEditingSubcat = false;
+async function closeSubcatModal(){
+  const el = document.getElementById('subcat-modal');
+  if (!el.classList.contains('open')) return;
+  await guardClose(()=>{
+    el.classList.remove('open');
+    currentEditingMainCat = null;
+    currentEditingSubcat = null;
+    isEditingSubcat = false;
+  });
 }
 
 async function saveMainCat(){
@@ -1404,7 +1881,8 @@ async function saveMainCat(){
     renderCategories();
     populateCategoryDropdown();
     populateCategoryFilter();
-    closeMainCatModal();
+    endDirty();
+    await closeMainCatModal();
     toast('Main category created','ok');
   } catch(e) {
     console.error(e);
@@ -1432,7 +1910,8 @@ async function saveSubcat(){
         allCategories = data.categories;
         renderCategories();
         await loadCategories();
-        closeSubcatModal();
+        endDirty();
+        await closeSubcatModal();
         toast('Subcategory added','ok');
       } else {
         toast(data.error || 'Failed to add','err');
@@ -1447,7 +1926,8 @@ async function saveSubcat(){
         allCategories = data.categories;
         renderCategories();
         await loadCategories();
-        closeSubcatModal();
+        endDirty();
+        await closeSubcatModal();
         toast('Subcategory updated','ok');
       } else {
         toast(data.error || 'Failed to update','err');
@@ -1568,6 +2048,8 @@ function openProductModal(isNew=true, selectedMainCats=[]){
   renderMainCategoryCheckboxes(selectedMainCats);
   if (isNew) document.getElementById('prod-category').value = '';
   document.getElementById('product-modal').classList.add('open');
+  startDirty(()=>formSnapshot(document.getElementById('product-form')));
+  document.getElementById('prod-name').focus();
 }
 
 function populateCategoryDropdown(){
@@ -1623,9 +2105,13 @@ function populateCategoryFilter(){
   }
 }
 
-function closeProductModal(){
-  document.getElementById('product-modal').classList.remove('open');
-  curProduct = null;
+async function closeProductModal(){
+  const el = document.getElementById('product-modal');
+  if (!el.classList.contains('open')) return;
+  await guardClose(()=>{
+    el.classList.remove('open');
+    curProduct = null;
+  });
 }
 
 function editProduct(id){
@@ -1634,6 +2120,7 @@ function editProduct(id){
 
   document.getElementById('prod-id').value = curProduct.id;
   document.getElementById('prod-name').value = curProduct.name || '';
+  document.getElementById('prod-slug').value = curProduct.slug || '';
   const catSelect = document.getElementById('prod-category');
   catSelect.value = curProduct.category || '';
   document.getElementById('prod-price').value = curProduct.price ?? '';
@@ -1651,6 +2138,7 @@ function editProduct(id){
 async function saveProduct(){
   const id = Number(document.getElementById('prod-id').value);
   const name = document.getElementById('prod-name').value.trim();
+  const slug = document.getElementById('prod-slug').value.trim();
   const category = document.getElementById('prod-category').value;
   const price = parseFloat(document.getElementById('prod-price').value);
   const originalPrice = document.getElementById('prod-original-price').value
@@ -1678,11 +2166,12 @@ async function saveProduct(){
     const method = isEditingProduct ? 'PUT' : 'POST';
     await apiFetch('/api/products',{
       method, body:JSON.stringify({
-        id, name, category, price, originalPrice, description, images, rating, popular, recommended, inStock, mainCategories
+        id, name, slug, category, price, originalPrice, description, images, rating, popular, recommended, inStock, mainCategories
       })
     });
     await loadProducts();
-    closeProductModal();
+    endDirty();
+    await closeProductModal();
     toast(isEditingProduct ? 'Product updated' : 'Product created','ok');
   } catch(e) {
     console.error(e);
@@ -1705,6 +2194,251 @@ async function delProduct(id) {
     console.error(e);
     toast('Delete failed', 'err');
   }
+}
+
+// ── HOMEPAGE MANAGER ─────────────────────────
+let hpLive = null;      // published config (or the legacy flag behaviour)
+let hpDraft = null;     // working copy edited in the dashboard
+let hpLoaded = false;
+let hpPickerList = 'hero';
+let hpDragId = null;
+
+function hpShuffleToday(arr){
+  const seed = Math.floor(Date.now() / 86400000); // changes once per day
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.abs(((seed * (i + 1) * 2654435761) >>> 0) % (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// Mirror of the storefront fallback (js/products.js) so "Live" is accurate.
+function hpLegacyLive(){
+  const inStock = allProducts.filter(p => p.inStock !== false);
+  const popular = hpShuffleToday(inStock.filter(p => p.popular).length ? inStock.filter(p => p.popular) : inStock).slice(0, 8).map(p => p.id);
+  const featured = hpShuffleToday(inStock.filter(p => p.recommended).length ? inStock.filter(p => p.recommended) : inStock).slice(0, 8).map(p => p.id);
+  const byId = new Map(allProducts.map(p => [p.id, p]));
+  const hero = [];
+  for (const id of [50, 60, 52]) {
+    const product = byId.get(id);
+    if (product) hero.push(product.id);
+  }
+  const used = new Set(hero);
+  for (const id of popular) {
+    if (hero.length >= 3) break;
+    if (used.has(id)) continue;
+    hero.push(id); used.add(id);
+  }
+  return { hero: hero.slice(0, 3), popular, featured, updatedAt: null };
+}
+
+function hpCloneLive(){
+  const live = hpLive || hpLegacyLive();
+  return { hero: [...live.hero], popular: [...live.popular], featured: [...live.featured], updatedAt: live.updatedAt || null };
+}
+
+function hpIsDirty(){
+  if (!hpDraft) return false;
+  const live = hpLive || hpLegacyLive();
+  return JSON.stringify(hpDraft.hero) !== JSON.stringify(live.hero)
+    || JSON.stringify(hpDraft.popular) !== JSON.stringify(live.popular)
+    || JSON.stringify(hpDraft.featured) !== JSON.stringify(live.featured);
+}
+
+function hpProduct(id){ return allProducts.find(p => String(p.id) === String(id)) || null; }
+
+function hpItemHTML(id, listName){
+  const p = hpProduct(id);
+  const name = p ? p.name : String(id);
+  const price = p ? fmtNum(p.price) + ' TND' : '—';
+  const thumb = p ? (p.images && p.images[0]) || p.image || '' : '';
+  const img = thumb ? `<img class="hp-thumb" src="${esc(thumb)}" alt="">` : '<span class="hp-thumb"></span>';
+  return `<div class="hp-item" draggable="true" data-id="${esc(String(id))}">
+    <span class="hp-drag"><i class="fas fa-grip-vertical"></i></span>
+    ${img}
+    <div class="hp-item-info"><span class="hp-item-name" data-i18n-skip>${esc(name)}</span><span class="hp-item-price" dir="ltr">${esc(price)}</span></div>
+    <div class="hp-actions">
+      <button class="btn btn-secondary btn-icon btn-sm hp-up" data-list="${listName}" data-id="${esc(String(id))}" aria-label="${esc(t('Move up'))}"><i class="fas fa-chevron-up"></i></button>
+      <button class="btn btn-secondary btn-icon btn-sm hp-down" data-list="${listName}" data-id="${esc(String(id))}" aria-label="${esc(t('Move down'))}"><i class="fas fa-chevron-down"></i></button>
+      <button class="btn btn-danger btn-icon btn-sm hp-remove" data-list="${listName}" data-id="${esc(String(id))}" aria-label="${esc(t('Remove'))}"><i class="fas fa-times"></i></button>
+    </div>
+  </div>`;
+}
+
+function renderHpList(listName){
+  const container = document.getElementById(`hp-items-${listName}`);
+  const countEl = document.getElementById(`hp-count-${listName}`);
+  if (!container) return;
+  const list = hpDraft ? hpDraft[listName] : [];
+  container.innerHTML = list.map(id => hpItemHTML(id, listName)).join('')
+    || `<div class="empty" style="padding:20px"><p>${esc(t('No products yet'))}</p></div>`;
+  if (countEl) countEl.textContent = String(list.length);
+}
+
+function renderHomepage(){
+  renderHpList('hero');
+  renderHpList('popular');
+  renderHpList('featured');
+  const el = document.getElementById('hp-last-published');
+  if (el) {
+    const updatedAt = hpLive && hpLive.updatedAt ? fmtDate(hpLive.updatedAt) : null;
+    el.textContent = updatedAt ? `${t('Last published')}: ${updatedAt}` : '';
+  }
+}
+
+async function loadHomepage(){
+  try {
+    const data = await apiFetch(`/api/products?v=${Date.now()}`);
+    allProducts = data.products || [];
+    filteredProducts = [...allProducts];
+    hpLive = data.homepage && typeof data.homepage === 'object' ? data.homepage : null;
+    hpDraft = hpCloneLive();
+    hpLoaded = true;
+    renderHomepage();
+    renderProductsTable();
+    populateCategoryFilter();
+  } catch(e) { console.error(e); toast(e.message || 'Failed to load products','err'); }
+}
+
+function hpMove(listName, id, delta){
+  if (!hpDraft) return;
+  const list = hpDraft[listName];
+  const idx = list.findIndex(x => String(x) === String(id));
+  if (idx === -1) return;
+  const next = idx + delta;
+  if (next < 0 || next >= list.length) return;
+  [list[idx], list[next]] = [list[next], list[idx]];
+  renderHpList(listName);
+  sendHpPreview();
+}
+
+function hpRemove(listName, id){
+  if (!hpDraft) return;
+  hpDraft[listName] = hpDraft[listName].filter(x => String(x) !== String(id));
+  renderHpList(listName);
+  sendHpPreview();
+}
+
+function openHpPicker(listName){
+  hpPickerList = listName;
+  const modal = document.getElementById('hp-picker-modal');
+  document.getElementById('hp-picker-title').textContent = t('Add product');
+  document.getElementById('hp-picker-search').value = '';
+  modal.classList.add('open');
+  renderHpPicker('');
+  document.getElementById('hp-picker-search').focus();
+}
+
+function closeHpPicker(){ document.getElementById('hp-picker-modal').classList.remove('open'); }
+
+function renderHpPicker(query){
+  const list = document.getElementById('hp-picker-list');
+  if (!hpDraft) return;
+  const max = Number(document.querySelector(`.hp-block[data-list="${hpPickerList}"]`)?.dataset.max || 8);
+  const used = new Set((hpDraft[hpPickerList] || []).map(String));
+  const q = String(query || '').toLowerCase().trim();
+  const candidates = allProducts.filter(p => {
+    if (q) return String(p.name || '').toLowerCase().includes(q) || String(p.category || '').toLowerCase().includes(q);
+    return true;
+  });
+  list.innerHTML = candidates.slice(0, 80).map(p => {
+    const thumb = (p.images && p.images[0]) || p.image || '';
+    const img = thumb ? `<img class="hp-thumb" src="${esc(thumb)}" alt="">` : '<span class="hp-thumb"></span>';
+    const disabled = used.has(String(p.id)) || hpDraft[hpPickerList].length >= max;
+    return `<button class="hp-pick-item" data-id="${esc(String(p.id))}" ${disabled ? 'disabled' : ''}>
+      ${img}<span class="hp-item-info"><span class="hp-item-name" data-i18n-skip>${esc(p.name)}</span><span class="hp-item-price" dir="ltr">${esc(fmtNum(p.price))} TND</span></span>
+    </button>`;
+  }).join('') || `<div class="empty" style="padding:20px"><p>${esc(t('No products available'))}</p></div>`;
+}
+
+function hpPick(id){
+  if (!hpDraft) return;
+  const list = hpDraft[hpPickerList];
+  const max = Number(document.querySelector(`.hp-block[data-list="${hpPickerList}"]`)?.dataset.max || 8);
+  if (list.map(String).includes(String(id))) return;
+  if (list.length >= max) { toast('This section is full', 'err'); return; }
+  list.push(Number(id));
+  renderHpList(hpPickerList);
+  renderHpPicker(document.getElementById('hp-picker-search').value);
+  sendHpPreview();
+}
+
+function hpDiffRows(){
+  const live = hpLive || hpLegacyLive();
+  const draft = hpDraft;
+  if (!live || !draft) return [];
+  const rows = [];
+  const names = { hero: t('Hero'), popular: t('Most popular'), featured: t('Featured deals') };
+  for (const listName of ['hero', 'popular', 'featured']) {
+    const before = live[listName].map(String);
+    const after = draft[listName].map(String);
+    after.forEach((id, idx) => {
+      const was = before.indexOf(id);
+      if (was === -1) rows.push({ list: names[listName], name: hpProduct(id)?.name || String(id), kind: 'added' });
+      else if (was !== idx) rows.push({ list: names[listName], name: hpProduct(id)?.name || String(id), kind: 'moved' });
+    });
+    before.forEach(id => {
+      if (!after.includes(id)) rows.push({ list: names[listName], name: hpProduct(id)?.name || String(id), kind: 'removed' });
+    });
+  }
+  return rows;
+}
+
+function openHpPreview(){
+  const rows = hpDiffRows();
+  const diff = document.getElementById('hp-diff');
+  diff.innerHTML = rows.length
+    ? rows.map(r => {
+        const label = t(r.kind.charAt(0).toUpperCase() + r.kind.slice(1));
+        return `<div class="hp-diff-row"><span class="hp-diff-tag ${r.kind}">${esc(label)}</span><span>${esc(r.list)} — ${esc(r.name)}</span></div>`;
+      }).join('')
+    : `<div class="hp-diff-row">${esc(t('No differences'))}</div>`;
+  const frame = document.getElementById('hp-frame');
+  frame.src = `/?preview=1&v=${Date.now()}`;
+  document.getElementById('hp-preview-modal').classList.add('open');
+  sendHpPreview();
+}
+
+function closeHpPreview(){ document.getElementById('hp-preview-modal').classList.remove('open'); }
+
+function sendHpPreview(){
+  const modal = document.getElementById('hp-preview-modal');
+  if (!modal || !modal.classList.contains('open')) return;
+  const frame = document.getElementById('hp-frame');
+  if (!frame || !frame.contentWindow || !hpDraft) return;
+  frame.contentWindow.postMessage({
+    type: 'dima-homepage-preview',
+    config: { hero: hpDraft.hero, popular: hpDraft.popular, featured: hpDraft.featured }
+  }, window.location.origin);
+}
+
+async function publishHomepage(){
+  if (!hpDraft) return;
+  const ok = await confirmDialog('Publish changes?', 'This updates the live homepage immediately.');
+  if (!ok) return;
+  try {
+    const data = await apiFetch('/api/products?config=homepage', {
+      method: 'PUT',
+      body: JSON.stringify({ hero: hpDraft.hero, popular: hpDraft.popular, featured: hpDraft.featured })
+    });
+    hpLive = data.homepage || null;
+    hpDraft = hpCloneLive();
+    renderHomepage();
+    closeHpPreview();
+    toast('Homepage published', 'ok');
+  } catch(e) { console.error(e); toast(e.message || 'Publish failed', 'err'); }
+}
+
+async function discardHomepageDraft(){
+  if (!hpDraft) return;
+  if (hpIsDirty()) {
+    const ok = await confirmDialog('Discard changes?', 'You have unsaved homepage changes. If you leave now they will be lost.', { yesLabel: 'Discard', noLabel: 'Keep editing', danger: false });
+    if (!ok) return;
+  }
+  hpDraft = hpCloneLive();
+  renderHomepage();
+  closeHpPreview();
 }
 
 // ── Export CSV ───────────────────────────────
@@ -1739,6 +2473,40 @@ document.addEventListener('DOMContentLoaded', ()=>{
   document.getElementById('logout-btn').addEventListener('click', logout);
   document.getElementById('refresh-btn').addEventListener('click', refresh);
 
+  // New-order notification sound (muted by default; preference persists).
+  soundOn = loadSoundPref();
+  renderSoundToggle();
+  document.getElementById('sound-toggle').addEventListener('click', ()=>{
+    soundOn = !soundOn;
+    try { localStorage.setItem('adminSound', soundOn ? '1' : '0'); } catch { /* ignore */ }
+    renderSoundToggle();
+    if (soundOn) playNotifySound();
+  });
+
+  // Escape closes the confirm dialog, then any open modal (with the guard).
+  document.addEventListener('keydown', (e)=>{
+    if (e.key !== 'Escape') return;
+    const confirmBg = document.getElementById('confirm-bg');
+    if (confirmBg && confirmBg.classList.contains('open')) {
+      document.getElementById('confirm-no')?.click();
+      return;
+    }
+    if (document.getElementById('hp-picker-modal')?.classList.contains('open')) closeHpPicker();
+    else if (document.getElementById('hp-preview-modal')?.classList.contains('open')) closeHpPreview();
+    else if (document.getElementById('product-modal')?.classList.contains('open')) closeProductModal();
+    else if (document.getElementById('main-cat-modal')?.classList.contains('open')) closeMainCatModal();
+    else if (document.getElementById('subcat-modal')?.classList.contains('open')) closeSubcatModal();
+    else if (document.getElementById('order-modal')?.classList.contains('open')) closeModal();
+  });
+
+  // Warn before leaving with unsaved modal edits or an unsaved homepage draft.
+  window.addEventListener('beforeunload', (e)=>{
+    if (isDirty() || hpIsDirty()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
   document.querySelectorAll('.s-nav a').forEach(a=>{
     a.addEventListener('click', e=>{ e.preventDefault(); switchSec(a.dataset.sec); });
   });
@@ -1746,23 +2514,36 @@ document.addEventListener('DOMContentLoaded', ()=>{
   let debT;
   document.getElementById('order-search').addEventListener('input',()=>{ clearTimeout(debT); debT=setTimeout(applyFilters,280); });
   document.getElementById('status-filter').addEventListener('change', applyFilters);
+  document.getElementById('payment-filter').addEventListener('change', applyFilters);
   document.getElementById('export-btn').addEventListener('click', exportCSV);
 
-  // Status update
+  // Status + payment update (both are saved through the same PATCH)
   document.getElementById('save-status-btn').addEventListener('click', async ()=>{
     if (!curOrder) return;
     const status = document.getElementById('modal-status').value;
+    const paymentStatus = document.getElementById('modal-payment').value;
     const btn = document.getElementById('save-status-btn');
     btn.disabled = true;
     try {
-      await apiFetch('/api/orders',{ method:'PATCH', body:JSON.stringify({ orderId:curOrder.orderId, status }) });
+      await apiFetch('/api/orders',{ method:'PATCH', body:JSON.stringify({ orderId:curOrder.orderId, status, paymentStatus }) });
       const idx = allOrders.findIndex(o=>o.orderId===curOrder.orderId);
-      if (idx!==-1){ allOrders[idx].status=status; filtered=filtered.map(o=>o.orderId===curOrder.orderId?{...o,status}:o); }
+      if (idx!==-1){
+        allOrders[idx].status = status;
+        allOrders[idx].paymentStatus = paymentStatus;
+        filtered = filtered.map(o=>o.orderId===curOrder.orderId ? {...o, status, paymentStatus} : o);
+      }
       renderOrdersTable(); renderRecent();
-      toast('Status updated','ok'); closeModal();
+      updatePendingBadge(pendingCount());
+      updateTabTitle();
+      endDirty();
+      toast('Status updated','ok');
+      await closeModal();
     } catch(e){ console.error(e); toast('Update failed','err'); }
     finally { btn.disabled=false; }
   });
+
+  document.getElementById('modal-status').addEventListener('change', updatePaymentWarning);
+  document.getElementById('modal-payment').addEventListener('change', updatePaymentWarning);
 
   // Delete order
   document.getElementById('del-btn').addEventListener('click', async ()=>{
@@ -1774,7 +2555,10 @@ document.addEventListener('DOMContentLoaded', ()=>{
       allOrders = allOrders.filter(o=>o.orderId!==curOrder.orderId);
       filtered  = filtered.filter(o=>o.orderId!==curOrder.orderId);
       renderOrdersTable(); renderRecent();
-      closeModal(); toast('Order deleted','ok');
+      updatePendingBadge(pendingCount());
+      updateTabTitle();
+      endDirty();
+      await closeModal(); toast('Order deleted','ok');
     } catch(e){ console.error(e); toast('Delete failed','err'); }
   });
 
@@ -1879,6 +2663,74 @@ document.addEventListener('DOMContentLoaded', ()=>{
     });
   }
 
+  // ── Homepage manager wiring ──────────────────
+  document.getElementById('hp-preview-btn').addEventListener('click', openHpPreview);
+  document.getElementById('hp-discard-btn').addEventListener('click', discardHomepageDraft);
+  document.getElementById('hp-publish-btn').addEventListener('click', publishHomepage);
+  document.getElementById('hp-preview-discard').addEventListener('click', discardHomepageDraft);
+  document.getElementById('hp-preview-publish').addEventListener('click', publishHomepage);
+  document.getElementById('hp-picker-modal').addEventListener('click', e=>{ if(e.target.id==='hp-picker-modal') closeHpPicker(); });
+  document.getElementById('hp-preview-modal').addEventListener('click', e=>{ if(e.target.id==='hp-preview-modal') closeHpPreview(); });
+  document.getElementById('hp-picker-search').addEventListener('input', e=>renderHpPicker(e.target.value));
+  document.getElementById('hp-picker-list').addEventListener('click', e=>{
+    const btn = e.target.closest('.hp-pick-item');
+    if (btn && !btn.disabled) hpPick(btn.dataset.id);
+  });
+  document.getElementById('hp-frame').addEventListener('load', sendHpPreview);
+  document.querySelectorAll('.hp-width-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.hp-width-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('hp-frame-wrap').classList.toggle('mobile', btn.dataset.width==='mobile');
+    });
+  });
+  document.querySelectorAll('.hp-add-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ openHpPicker(btn.closest('.hp-block').dataset.list); });
+  });
+  document.querySelectorAll('.hp-items').forEach(container=>{
+    const listName = container.id.replace('hp-items-','');
+    container.addEventListener('click', e=>{
+      const up = e.target.closest('.hp-up');
+      if (up) { hpMove(listName, up.dataset.id, -1); return; }
+      const down = e.target.closest('.hp-down');
+      if (down) { hpMove(listName, down.dataset.id, 1); return; }
+      const rm = e.target.closest('.hp-remove');
+      if (rm) hpRemove(listName, rm.dataset.id);
+    });
+    container.addEventListener('dragstart', e=>{
+      const item = e.target.closest('.hp-item');
+      if (item) { hpDragId = item.dataset.id; item.classList.add('dragging'); }
+    });
+    container.addEventListener('dragend', e=>{
+      const item = e.target.closest('.hp-item');
+      if (item) item.classList.remove('dragging');
+      hpDragId = null;
+    });
+    container.addEventListener('dragover', e=>{
+      e.preventDefault();
+      const item = e.target.closest('.hp-item');
+      if (item) item.classList.add('drag-over');
+    });
+    container.addEventListener('dragleave', e=>{
+      const item = e.target.closest('.hp-item');
+      if (item) item.classList.remove('drag-over');
+    });
+    container.addEventListener('drop', e=>{
+      e.preventDefault();
+      container.querySelectorAll('.hp-item').forEach(i=>i.classList.remove('drag-over'));
+      if (!hpDragId || !hpDraft) return;
+      const target = e.target.closest('.hp-item');
+      const list = hpDraft[listName];
+      const from = list.findIndex(x=>String(x)===String(hpDragId));
+      if (from === -1) return;
+      list.splice(from, 1);
+      const newIdx = target ? list.findIndex(x=>String(x)===String(target.dataset.id)) : -1;
+      list.splice(newIdx === -1 ? list.length : newIdx, 0, Number(hpDragId));
+      renderHpList(listName);
+      sendHpPreview();
+    });
+  });
+
   // Category management event listeners
   document.getElementById('add-main-cat-btn').addEventListener('click', openAddMainCatModal);
   document.getElementById('save-main-cat-btn').addEventListener('click', saveMainCat);
@@ -1895,6 +2747,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   const origSwitchSec = switchSec;
   window.switchSec = function(name){
     origSwitchSec(name);
+    if(name==='homepage') loadHomepage();
     if(name==='products') loadProducts();
     if(name==='categories') loadCategories();
     if(name==='messages') loadMessages();
@@ -1915,6 +2768,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
         const activeSec = document.querySelector('.s-nav a.active')?.dataset.sec || 'overview';
         const sectionTitles = {
           overview: t('Overview'),
+          homepage: t('Homepage'),
           orders: t('Orders'),
           categories: t('Categories'),
           products: t('Products'),
@@ -1943,12 +2797,25 @@ document.addEventListener('DOMContentLoaded', ()=>{
         if (pendingConfirm && document.getElementById('confirm-bg')?.classList.contains('open')) {
           document.getElementById('confirm-title').textContent = t(pendingConfirm.title);
           document.getElementById('confirm-msg').textContent = t(pendingConfirm.msg);
+          const yes = document.getElementById('confirm-yes');
+          const no  = document.getElementById('confirm-no');
+          if (yes) yes.textContent = (pendingConfirm.opts && pendingConfirm.opts.yesLabel) ? t(pendingConfirm.opts.yesLabel) : t('Confirm');
+          if (no)  no.textContent  = (pendingConfirm.opts && pendingConfirm.opts.noLabel)  ? t(pendingConfirm.opts.noLabel)  : t('Cancel');
+          if (yes) yes.className = 'btn ' + ((pendingConfirm.opts && pendingConfirm.opts.danger === false) ? 'btn-secondary' : 'btn-danger');
         }
+        const soundToggle = document.getElementById('sound-toggle');
+        if (soundToggle) {
+          soundToggle.setAttribute('aria-label', t(soundOn ? 'Order alert sound on' : 'Order alert sound off'));
+          soundToggle.setAttribute('title', soundToggle.getAttribute('aria-label'));
+        }
+        updatePaymentWarning();
+        updatePendingBadge(pendingCount());
         renderRecent();
         renderOrdersTable();
         renderCategories();
         if (allProducts.length) renderProductsTable();
         if (typeof window.renderMessagesTable === 'function') window.renderMessagesTable();
+        if (hpLoaded) renderHomepage();
         if (lastStats) buildCharts(lastStats);
       } catch (error) {
         console.error('[admin i18n] refresh failed:', error);

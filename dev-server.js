@@ -184,8 +184,9 @@ async function resolveStaticPath(url) {
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return null; }
 
-  if (pathname.endsWith("/")) pathname += "index.html";
+  if (pathname.length > 1 && pathname.endsWith("/")) pathname = pathname.slice(0, -1);
   if (CLEAN_ROUTES[pathname]) pathname = CLEAN_ROUTES[pathname];
+  else if (/^\/product\/[^/]+$/.test(pathname)) pathname = "/product.html";
 
   // Block dotfiles and traversal
   const segments = pathname.split("/").filter(Boolean);

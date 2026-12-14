@@ -1,5 +1,5 @@
 import { escapeHTML, showToast, PRODUCT_IMAGE_SKELETON, PRODUCT_IMAGE_FALLBACK, PRODUCT_IMAGE_LOAD_ATTR, PRODUCT_IMAGE_ERROR_ATTR } from './utils.js';
-import { getProductById, getAllProducts, PRODUCTS_DATABASE } from './api.js';
+import { getProductById, getProductBySlug, getAllProducts, productPath, absoluteImageUrl, PRODUCTS_DATABASE } from './api.js';
 import { CATALOG_METADATA, getMainCategories } from './products.js';
 import { addToCart } from './cart.js';
 
@@ -42,7 +42,7 @@ function usesLogoArtwork(product) {
   return LOGO_CATEGORIES.has(String(product?.category || '').toLowerCase());
 }
 
-function getCategoryLabel(product) {
+export function getCategoryLabel(product) {
   const category = String(product?.category || '').toLowerCase();
   if (CATEGORY_LABELS[category]) return t(CATEGORY_LABELS[category]);
   if (category) return t(category.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
@@ -82,9 +82,9 @@ export function createProductCard(product) {
   const name = localized.name;
   const description = localized.description;
 
-  const imageSrc = localized.images && localized.images.length > 0 ? localized.images[0] : localized.image;
+  const imageSrc = absoluteImageUrl(localized.images && localized.images.length > 0 ? localized.images[0] : localized.image);
   const imageHTML = imageSrc
-    ? `<img src="${escapeHTML(imageSrc)}" alt="${escapeHTML(name)}" class="product-image" loading="lazy" decoding="async" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
+    ? `<img src="${escapeHTML(imageSrc)}" alt="${escapeHTML(name)}" class="product-image" width="640" height="400" loading="lazy" decoding="async" ${PRODUCT_IMAGE_LOAD_ATTR} ${PRODUCT_IMAGE_ERROR_ATTR}>`
     : '';
 
   const discount = getDiscountPercent(localized);
@@ -110,30 +110,32 @@ export function createProductCard(product) {
     ? `<button class="buy-now-button" disabled><i class="fas fa-ban"></i> ${escapeHTML(t('Out of stock'))}</button>`
     : `<button class="buy-now-button" onclick="event.stopPropagation(); handleBuyClick(${inlineArg(localized.id)});"><i class="fas fa-shopping-bag"></i> ${escapeHTML(t('Add to cart'))}</button>`;
 
+  // Real links (stretched-link pattern): the whole card opens the product page
+  // in a new tab/window; the Add to cart button stays an independent control.
   return `
-    <article class="product-card ${isOutOfStock ? 'out-of-stock' : ''} ${usesLogoArtwork(localized) ? 'product-card--contain' : ''}"
-             role="button" tabindex="0"
-             aria-label="${escapeHTML(t('View {name}', { name }))}"
-             onclick="viewProductDetails(${inlineArg(localized.id)})"
-             onkeydown="if(event.target!==event.currentTarget)return; if(event.key==='Enter'||event.key===' '){event.preventDefault();viewProductDetails(${inlineArg(localized.id)});}">
-      <div class="product-card-media product-image-shell${imageSrc ? '' : ' is-failed'}">
-        ${PRODUCT_IMAGE_SKELETON}
-        ${imageHTML}
-        ${PRODUCT_IMAGE_FALLBACK}
-        ${overlay}
-        ${badges.length ? `<div class="product-card-badges">${badges.join('')}</div>` : ''}
-      </div>
-      <div class="product-card-body">
-        <div class="product-card-meta">
-          <span class="product-category">${escapeHTML(getCategoryLabel(localized))}</span>
-          ${ratingHTML(localized)}
+    <article class="product-card ${isOutOfStock ? 'out-of-stock' : ''} ${usesLogoArtwork(localized) ? 'product-card--contain' : ''}">
+      <a class="product-card-link" href="${productPath(localized)}" aria-label="${escapeHTML(t('View {name}', { name }))}">
+        <div class="product-card-media product-image-shell${imageSrc ? '' : ' is-failed'}">
+          ${PRODUCT_IMAGE_SKELETON}
+          ${imageHTML}
+          ${PRODUCT_IMAGE_FALLBACK}
+          ${overlay}
+          ${badges.length ? `<div class="product-card-badges">${badges.join('')}</div>` : ''}
         </div>
-        <h3 class="product-card-title" data-i18n-skip>${escapeHTML(name)}</h3>
-        <p class="product-card-description" data-i18n-skip>${escapeHTML(description)}</p>
-        <div class="product-card-footer">
-          ${priceRow}
-          ${buttonHTML}
+        <div class="product-card-body">
+          <div class="product-card-meta">
+            <span class="product-category">${escapeHTML(getCategoryLabel(localized))}</span>
+            ${ratingHTML(localized)}
+          </div>
+          <h3 class="product-card-title" data-i18n-skip>${escapeHTML(name)}</h3>
+          <p class="product-card-description" data-i18n-skip>${escapeHTML(description)}</p>
+          <div class="product-card-footer">
+            ${priceRow}
+          </div>
         </div>
+      </a>
+      <div class="product-card-actions">
+        ${buttonHTML}
       </div>
     </article>
   `;
@@ -317,10 +319,55 @@ export function viewProductDetails(productId) {
 
   try {
     localStorage.setItem('selectedProductId', String(productId));
-    window.location.href = `/product?id=${encodeURIComponent(productId)}`;
+    const product = getProductById(productId);
+    window.location.href = productPath(product || { id: productId });
   } catch (error) {
     console.error('Error navigating to product details:', error);
     showToast(t('Error: Could not load product details'), 'error');
+  }
+}
+
+function setCanonicalLink(path) {
+  try {
+    let link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      document.head.appendChild(link);
+    }
+    link.setAttribute('href', new URL(path, window.location.origin).href);
+  } catch { /* ignore */ }
+}
+
+// Product structured data for rich search results (priceCurrency TND).
+function setProductJsonLd(product) {
+  try {
+    let script = document.getElementById('product-jsonld');
+    if (!script) {
+      script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.id = 'product-jsonld';
+      document.head.appendChild(script);
+    }
+    const image = absoluteImageUrl(product.images && product.images.length > 0 ? product.images[0] : product.image);
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      sku: String(product.id),
+      name: String(product.name || ''),
+      description: String(product.description || ''),
+      ...(image ? { image: new URL(image, window.location.origin).href } : {}),
+      brand: { '@type': 'Brand', name: 'DIMA Deals' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'TND',
+        price: Number(product.price) || 0,
+        availability: product.inStock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+        url: new URL(productPath(product), window.location.origin).href,
+      },
+    });
+  } catch (error) {
+    console.error('Could not set product JSON-LD:', error);
   }
 }
 
@@ -328,26 +375,43 @@ export function loadProductDetails() {
   try {
     const params = new URLSearchParams(window.location.search);
     let productId = params.get('id');
+    let product = null;
+    const pathname = window.location.pathname || '';
 
-    if (!productId) {
-      try { productId = localStorage.getItem('selectedProductId'); } catch { productId = null; }
+    // Clean URL /product/<slug>
+    const slugMatch = pathname.match(/^\/product\/([^/]+)\/?$/);
+    if (slugMatch) {
+      const slug = decodeURIComponent(slugMatch[1]);
+      product = getProductBySlug(slug);
+      if (product) productId = String(product.id);
     }
 
-    if (!productId) {
-      console.error('No product ID found in URL or localStorage');
+    if (!product && !productId) {
+      try { productId = localStorage.getItem('selectedProductId'); } catch { productId = null; }
+      if (productId) product = getProductById(productId);
+    } else if (!product && productId) {
+      product = getProductById(productId);
+    }
+
+    if (!product) {
+      console.error('No product found for URL:', pathname, productId);
       showProductNotFound();
       return;
     }
 
-    try { localStorage.setItem('selectedProductId', String(productId)); } catch { /* ignore */ }
+    try { localStorage.setItem('selectedProductId', String(product.id)); } catch { /* ignore */ }
 
-    const product = getProductById(productId);
-    if (product) {
-      displayProductDetails(product);
-    } else {
-      console.error('Product not found with ID:', productId);
-      showProductNotFound();
-    }
+    // Canonicalise /product?id=NN → /product/<slug> without a redirect, and
+    // point search engines at the clean URL via <link rel="canonical">.
+    const canonicalPath = productPath(product);
+    try {
+      if (window.location.pathname !== canonicalPath || params.get('id')) {
+        window.history.replaceState({}, '', canonicalPath);
+      }
+    } catch { /* ignore */ }
+    setCanonicalLink(canonicalPath);
+
+    displayProductDetails(product);
   } catch (error) {
     console.error('Error loading product details:', error);
     showProductNotFound();
@@ -388,8 +452,13 @@ function displayProductDetails(product) {
   if (metaDescription && displayDescription) {
     metaDescription.setAttribute('content', String(displayDescription).slice(0, 160));
   }
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute('content', document.title);
+  const ogDescription = document.querySelector('meta[property="og:description"]');
+  if (ogDescription && displayDescription) ogDescription.setAttribute('content', String(displayDescription).slice(0, 200));
+  setProductJsonLd(product);
 
-  const mainImage = product.images && product.images.length > 0 ? product.images[0] : product.image;
+  const mainImage = absoluteImageUrl(product.images && product.images.length > 0 ? product.images[0] : product.image);
   const mainImageElement = document.getElementById('main-image');
   const mainImageContainer = document.querySelector('.product-images');
   const galleryMain = document.querySelector('.gallery-main');
@@ -494,7 +563,7 @@ function displayProductDetails(product) {
       product.images.forEach((imgSrc, index) => {
         const shell = document.createElement('span');
         shell.className = 'thumbnail-shell product-image-shell';
-        shell.innerHTML = `${PRODUCT_IMAGE_SKELETON}<img class="thumbnail product-image" loading="lazy" decoding="async" alt="${escapeHTML(displayName)} — ${index + 1}">${PRODUCT_IMAGE_FALLBACK}`;
+        shell.innerHTML = `${PRODUCT_IMAGE_SKELETON}<img class="thumbnail product-image" width="72" height="72" loading="lazy" decoding="async" alt="${escapeHTML(displayName)} — ${index + 1}">${PRODUCT_IMAGE_FALLBACK}`;
         const thumbImg = shell.querySelector('img');
 
         thumbImg.onload = function () {
@@ -508,7 +577,7 @@ function displayProductDetails(product) {
           shell.classList.remove('is-loaded');
           shell.classList.add('is-failed');
         };
-        thumbImg.src = imgSrc;
+        thumbImg.src = absoluteImageUrl(imgSrc);
         if (thumbImg.complete && thumbImg.naturalWidth > 0) {
           thumbImg.classList.add('loaded');
           shell.classList.add('is-loaded');

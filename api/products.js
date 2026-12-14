@@ -13,6 +13,152 @@ function normalizeMainCategories(value) {
   )].slice(0, MAX_MAIN_CATEGORIES);
 }
 
+// ── Clean URL slugs ─────────────────────────────────────────────────────────
+// Slugs are stored on the product so a rename never orphans old shared links.
+// Names without Latin characters fall back to the numeric id.
+
+const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/;
+
+function slugifyName(name) {
+  return String(name ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function normalizeSlug(value) {
+  if (typeof value !== "string") return "";
+  const slug = value
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return SLUG_PATTERN.test(slug) ? slug : "";
+}
+
+function uniqueSlug(base, id, taken) {
+  const fallback = String(id);
+  let candidate = base || fallback;
+  if (taken.has(candidate) && String(taken.get(candidate)) !== String(id)) {
+    candidate = `${candidate}-${id}`;
+  }
+  return candidate;
+}
+
+async function loadSlugsMap(redis) {
+  const map = new Map();
+  const keys = [];
+  let cursor = "0";
+  do {
+    const result = await redis.scan(cursor, { MATCH: "product:*", COUNT: 100 });
+    cursor = String(result.cursor || "0");
+    keys.push(...result.keys);
+  } while (cursor !== "0");
+  if (keys.length === 0) return map;
+  const values = await redis.mGet(keys);
+  for (const raw of values) {
+    if (!raw) continue;
+    try {
+      const product = JSON.parse(raw);
+      if (product && product.id !== undefined && typeof product.slug === "string" && SLUG_PATTERN.test(product.slug)) {
+        map.set(product.slug, product.id);
+      }
+    } catch { /* ignore corrupted entries */ }
+  }
+  return map;
+}
+
+// ── Homepage config ─────────────────────────────────────────────────────────
+const HOMEPAGE_KEY = "config:homepage";
+const HERO_MAX = 3;
+const SECTION_MAX = 8;
+
+function normalizeIdList(value, max) {
+  if (!Array.isArray(value)) return null;
+  const ids = [];
+  const seen = new Set();
+  for (const item of value) {
+    const n = Number(item);
+    if (!Number.isInteger(n) || n <= 0 || n > 1_000_000_000) return null;
+    if (seen.has(n)) return null;
+    seen.add(n);
+    ids.push(n);
+  }
+  if (ids.length > max) return null;
+  return ids;
+}
+
+async function readHomepageConfig(redis) {
+  try {
+    const raw = await redis.get(HOMEPAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const hero = normalizeIdList(parsed.hero, HERO_MAX);
+    const popular = normalizeIdList(parsed.popular, SECTION_MAX);
+    const featured = normalizeIdList(parsed.featured, SECTION_MAX);
+    if (!hero || hero.length !== HERO_MAX || !popular || !featured) return null;
+    return {
+      hero,
+      popular,
+      featured,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
+    };
+  } catch (error) {
+    console.error("[products] Could not read homepage config:", error);
+    return null;
+  }
+}
+
+async function saveHomepageConfig(redis, body, res) {
+  try {
+    const hero = normalizeIdList(body?.hero, HERO_MAX);
+    const popular = normalizeIdList(body?.popular, SECTION_MAX);
+    const featured = normalizeIdList(body?.featured, SECTION_MAX);
+    if (!hero || hero.length !== HERO_MAX) {
+      return res.status(400).json({ success: false, error: "Hero must contain exactly 3 product ids" });
+    }
+    if (!popular) return res.status(400).json({ success: false, error: "Popular must be a list of at most 8 product ids" });
+    if (!featured) return res.status(400).json({ success: false, error: "Featured must be a list of at most 8 product ids" });
+
+    // Validate that every id exists in the catalog.
+    const keys = [];
+    let cursor = "0";
+    do {
+      const result = await redis.scan(cursor, { MATCH: "product:*", COUNT: 100 });
+      cursor = String(result.cursor || "0");
+      keys.push(...result.keys);
+    } while (cursor !== "0");
+    const existing = new Set();
+    if (keys.length > 0) {
+      const values = await redis.mGet(keys);
+      for (const raw of values) {
+        if (!raw) continue;
+        try {
+          const product = JSON.parse(raw);
+          if (product && product.id !== undefined) existing.add(Number(product.id));
+        } catch { /* ignore */ }
+      }
+    }
+    const unknown = [...new Set([...hero, ...popular, ...featured])].filter((id) => !existing.has(id));
+    if (unknown.length > 0) {
+      return res.status(400).json({ success: false, error: `Unknown product id(s): ${unknown.join(", ")}` });
+    }
+
+    const config = { hero, popular, featured, updatedAt: new Date().toISOString() };
+    await redis.set(HOMEPAGE_KEY, JSON.stringify(config));
+    return res.status(200).json({ success: true, homepage: config });
+  } catch (error) {
+    console.error("[products] Homepage config save error:", error);
+    return res.status(500).json({ success: false, error: "Failed to save homepage config" });
+  }
+}
+
 function setCommonHeaders(res) {
   const corsOrigin = process.env.ADMIN_ORIGIN;
   if (corsOrigin) res.setHeader("Access-Control-Allow-Origin", corsOrigin);
@@ -43,6 +189,7 @@ function normalizeProduct(product) {
   const price = Number.isFinite(priceNumber) && priceNumber >= 0 ? priceNumber : 0;
   const ratingNumber = Number(product.rating);
   const category = typeof product.category === "string" ? product.category.toLowerCase() : "";
+  const slug = normalizeSlug(product.slug);
 
   let mainCategories = normalizeMainCategories(product.mainCategories);
   if (mainCategories.length === 0) mainCategories = deriveMainCategories(category);
@@ -58,6 +205,7 @@ function normalizeProduct(product) {
         : undefined,
     description: String(product.description ?? ""),
     category,
+    slug: slug || undefined,
     mainCategories,
     images: normalizeImages(product.images),
     rating: Number.isFinite(ratingNumber) ? Math.min(5, Math.max(0, ratingNumber)) : 0,
@@ -136,7 +284,11 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     try {
       await ensureSeeded(redis);
+      // Short CDN cache so homepage edits show up within ~a minute. The admin
+      // busts this with a cache-busting query parameter after writes.
+      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
 
+      const homepage = await readHomepageConfig(redis);
       const category = req.query?.category ? String(req.query.category).toLowerCase() : "";
 
       const allKeys = [];
@@ -148,7 +300,7 @@ export default async function handler(req, res) {
       } while (cursor !== "0");
 
       if (allKeys.length === 0) {
-        return res.status(200).json({ success: true, products: [] });
+        return res.status(200).json({ success: true, products: [], homepage });
       }
 
       const raw = await redis.mGet(allKeys);
@@ -160,12 +312,34 @@ export default async function handler(req, res) {
         .map(normalizeProduct)
         .filter(Boolean);
 
+      // Idempotent slug backfill: missing slugs are derived once and persisted
+      // so a renamed product keeps its old shared URL. Duplicate stored slugs
+      // are repaired deterministically (sorted by numeric id).
+      products.sort((a, b) => Number(a.id) - Number(b.id));
+      const slugTaken = new Map();
+      const backfills = [];
+      for (const product of products) {
+        let slug = product.slug || "";
+        if (slug && slugTaken.has(slug) && String(slugTaken.get(slug)) !== String(product.id)) {
+          slug = "";
+        }
+        if (!slug) {
+          slug = uniqueSlug(slugifyName(product.name), product.id, slugTaken);
+          product.slug = slug;
+          backfills.push(product);
+        }
+        slugTaken.set(slug, product.id);
+      }
+      if (backfills.length > 0) {
+        await Promise.all(backfills.map((product) => redis.set(`product:${product.id}`, JSON.stringify(product))));
+      }
+
       if (category) products = products.filter((p) => p.category === category);
 
       // Stable ordering: newest IDs last, useful for "next ID" and admin.
       products.sort((a, b) => Number(a.id) - Number(b.id));
 
-      return res.status(200).json({ success: true, products });
+      return res.status(200).json({ success: true, products, homepage });
     } catch (error) {
       console.error("Products fetch error:", error);
       return res.status(500).json({ success: false, error: "Failed to fetch products" });
@@ -175,6 +349,14 @@ export default async function handler(req, res) {
   // Auth check for write operations
   if (!isAdminRequest(req)) {
     return res.status(401).json({ success: false, error: "Unauthorized" });
+  }
+
+  /* =========================
+     Homepage config write (admin only)
+  ==========================*/
+  if (req.method === "PUT" && String(req.query?.config) === "homepage") {
+    await ensureSeeded(redis);
+    return await saveHomepageConfig(redis, req.body, res);
   }
 
   /* =========================
@@ -198,12 +380,18 @@ export default async function handler(req, res) {
         ? mainCategories
         : await resolveMainCategories(redis, category);
 
+      const name = String(body.name ?? "").trim().substring(0, 200);
+      const slugTaken = await loadSlugsMap(redis);
+      const providedSlug = body.slug !== undefined ? normalizeSlug(body.slug) : "";
+      const slug = uniqueSlug(providedSlug || slugifyName(name) || String(id), id, slugTaken);
+
       const product = normalizeProduct({
         id,
-        name: String(body.name ?? "").trim().substring(0, 200),
+        name,
         price: Number(body.price),
         description: String(body.description ?? "").trim().substring(0, 2000),
         category,
+        slug,
         mainCategories: resolvedMainCategories,
         images: body.images,
         rating: body.rating === undefined ? 0 : Number(body.rating),
@@ -268,8 +456,24 @@ export default async function handler(req, res) {
         mainCategories = await resolveMainCategories(redis, category);
       }
 
+      // Slug: an explicit value is normalised; empty regenerates from the name.
+      // Omitting it keeps the existing slug so a rename never 404s old links.
+      const slugTaken = await loadSlugsMap(redis);
+      slugTaken.delete(String(id));
+      let slug;
+      if (body.slug !== undefined) {
+        slug = normalizeSlug(body.slug);
+      } else if (typeof existing.slug === "string" && SLUG_PATTERN.test(existing.slug)) {
+        slug = existing.slug;
+      } else {
+        slug = "";
+      }
+      const slugName = body.name !== undefined ? String(body.name).trim().substring(0, 200) : String(existing.name || "");
+      slug = uniqueSlug(slug || slugifyName(slugName) || String(id), id, slugTaken);
+
       const updated = normalizeProduct({
         ...existing,
+        slug,
         ...(body.name !== undefined && { name: String(body.name).trim().substring(0, 200) }),
         ...(body.price !== undefined && { price: Number(body.price) }),
         ...(body.description !== undefined && { description: String(body.description).trim().substring(0, 2000) }),

@@ -1,6 +1,7 @@
 import { getRedis, isAdminRequest } from "./redis.js";
 
 const VALID_STATUSES = ["pending", "processing", "completed", "delivered", "cancelled"];
+const VALID_PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
 
 function setCommonHeaders(res) {
   const corsOrigin = process.env.ADMIN_ORIGIN;
@@ -70,17 +71,24 @@ export default async function handler(req, res) {
       const limitNum = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 50));
       const status = query.status ? String(query.status) : "";
       const search = query.search ? String(query.search).toLowerCase().trim() : "";
+      const summaryOnly = String(query.summary) === "1" || String(query.summary) === "true";
 
       const allKeys = await scanKeys(redis, "order:*");
 
       if (allKeys.length === 0) {
+        if (summaryOnly) {
+          return res.status(200).json({
+            success: true,
+            summary: { pending: 0, total: 0, newestOrderId: null, newestCreatedAt: null, newestOrder: null },
+          });
+        }
         return res.status(200).json({
           success: true,
           orders: [],
           total: 0,
           page: pageNum,
           pages: 0,
-          stats: { revenue: 0, pending: 0, completed: 0, cancelled: 0, today: 0, total: 0 },
+          stats: { revenue: 0, pendingRevenue: 0, pending: 0, completed: 0, cancelled: 0, today: 0, total: 0 },
         });
       }
 
@@ -97,14 +105,38 @@ export default async function handler(req, res) {
         .filter((order) => order && order.orderId)
         .sort((a, b) => time(b.createdAt) - time(a.createdAt));
 
+      // Cheap poll payload for the admin new-order watcher: one scan + MGET,
+      // no pagination and no per-order round trips.
+      if (summaryOnly) {
+        const newest = orders[0] || null;
+        return res.status(200).json({
+          success: true,
+          summary: {
+            pending: orders.filter((o) => o.status === "pending").length,
+            total: orders.length,
+            newestOrderId: newest ? newest.orderId : null,
+            newestCreatedAt: newest ? newest.createdAt : null,
+            newestOrder: newest
+              ? { orderId: newest.orderId, fullname: newest.fullname || "", total: newest.total || 0 }
+              : null,
+          },
+        });
+      }
+
       // Stats are computed from the full dataset, before list filters.
       const today = new Date().toDateString();
       const stats = {
         total: orders.length,
-        // Cancelled orders should not count towards revenue.
+        // Revenue counts only paid orders; cancelled orders never count.
         revenue: Math.round(
           orders
-            .filter((o) => o.status !== "cancelled")
+            .filter((o) => o.status !== "cancelled" && o.paymentStatus === "paid")
+            .reduce((sum, o) => sum + (Number(o.total) || 0), 0) * 100
+        ) / 100,
+        // Everything not yet paid that would still count as revenue.
+        pendingRevenue: Math.round(
+          orders
+            .filter((o) => o.status !== "cancelled" && o.paymentStatus !== "paid")
             .reduce((sum, o) => sum + (Number(o.total) || 0), 0) * 100
         ) / 100,
         pending: orders.filter((o) => o.status === "pending").length,
@@ -151,15 +183,22 @@ export default async function handler(req, res) {
     try {
       const body = req.body || {};
       const orderId = String(body.orderId ?? "").trim();
-      const status = String(body.status ?? "").trim();
+      const status = body.status !== undefined ? String(body.status).trim() : "";
+      const paymentStatus = body.paymentStatus !== undefined ? String(body.paymentStatus).trim() : "";
 
-      if (!orderId || !status) {
-        return res.status(400).json({ success: false, error: "orderId and status are required" });
+      if (!orderId || (!status && !paymentStatus)) {
+        return res.status(400).json({ success: false, error: "orderId and a status or paymentStatus are required" });
       }
-      if (!VALID_STATUSES.includes(status)) {
+      if (status && !VALID_STATUSES.includes(status)) {
         return res.status(400).json({
           success: false,
           error: `Invalid status. Must be one of: ${VALID_STATUSES.join(", ")}`,
+        });
+      }
+      if (paymentStatus && !VALID_PAYMENT_STATUSES.includes(paymentStatus)) {
+        return res.status(400).json({
+          success: false,
+          error: `Invalid paymentStatus. Must be one of: ${VALID_PAYMENT_STATUSES.join(", ")}`,
         });
       }
 
@@ -171,11 +210,12 @@ export default async function handler(req, res) {
         return res.status(500).json({ success: false, error: "Stored order is corrupted" });
       }
 
-      order.status = status;
+      if (status) order.status = status;
+      if (paymentStatus) order.paymentStatus = paymentStatus;
       order.updatedAt = new Date().toISOString();
       await redis.set(`order:${orderId}`, JSON.stringify(order));
 
-      console.log(`[orders/PATCH] Order ${orderId} status updated to "${status}"`);
+      console.log(`[orders/PATCH] Order ${orderId} status="${order.status}" paymentStatus="${order.paymentStatus}"`);
       return res.status(200).json({ success: true, order });
     } catch (error) {
       console.error("Order update error:", error);

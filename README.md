@@ -72,9 +72,8 @@ confirmation, and admin dashboard work out of the box. Local in-memory data
 > in-memory fallback, admin auth, and the starter catalog — lives in
 > [api/redis.js](api/redis.js). Shared frontend translation data lives in
 > [js/i18n.js](js/i18n.js). There are no test scripts, screenshots, or build
-> artifacts in the project; the only added runtime files are
-> [dev-server.js](dev-server.js), [js/i18n.js](js/i18n.js), [README.md](README.md),
-> and [.gitignore](.gitignore).
+> artifacts in the project; the only added static files are
+> [sitemap.xml](sitemap.xml) and [robots.txt](robots.txt).
 
 ## Production deployment (Vercel)
 
@@ -139,10 +138,28 @@ dev-server.js                                 # zero-dependency local server
 ## Routes
 
 Pretty URLs are handled by `vercel.json` in production and by `dev-server.js`
-locally: `/`, `/browse`, `/product?id=1`, `/cart`, `/checkout`, `/confirmation`,
-`/search?q=netflix`, `/admin`.
+locally: `/`, `/browse`, `/product/arc-raiders` (clean per-product slugs; the
+legacy `/product?id=NN` still works and is canonicalised client-side), `/cart`,
+`/checkout`, `/confirmation`, `/search?q=netflix`, `/admin`, and the clean
+`/about`, `/contact`, `/faq`, `/help`, `/privacy`, `/terms` pages (the old
+`.html` URLs redirect permanently).
 
 Product pages use `?id=<productId>` so they can be linked, refreshed, and shared.
+
+## Homepage manager
+
+The admin dashboard has a Homepage section that controls the hero showcase, the
+"Most popular" grid and the "Featured deals" grid (which products, in which
+order). The config is stored in Redis as `config:homepage` and served by
+`GET /api/products`; with no config the homepage keeps the legacy behaviour
+(popular/recommended flags plus the daily shuffle). `GET /api/products` carries
+a short CDN cache (`s-maxage=30, stale-while-revalidate=60`) so published
+changes appear within about a minute. `/?preview=1` renders a draft posted via
+`postMessage` and is `noindex`ed.
+
+`sitemap.xml` lists the static pages and the catalog slugs; regenerate it after
+adding/renaming products (fetch `/api/products` and rebuild the `<loc>` list
+with `https://dimadeals.vercel.app` as the base).
 
 ## Notes
 
